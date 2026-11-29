@@ -1,5 +1,6 @@
 # econio (development version)
 
+* Updated the maintainer email address to dev@uchidamizuki.com.
 * Added a `NEWS.md` file to track changes to the package.
 * `io_check_axes()` is now called by `io_leontief_inverse()` and `io_ghosh_inverse()` to validate that input and output industry axes match before matrix inversion, preventing errors from mismatched tables.
 * `io_check_axes()`, `io_check_totals()`, `io_table_to_competitive_import()`, and `io_table_to_noncompetitive_import()` now label mismatched sectors of multi-regional tables with their region (e.g. `region_1/industry_1`) in error messages.
