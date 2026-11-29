@@ -181,9 +181,18 @@ test_that("io_trophic_level agrees with numerically minimizing the trophic objec
     sum(total_weight * optimum$par) / sum(total_weight)
 
   actual <- suppressMessages(as.numeric(as.matrix(io_trophic_level(iotable))))
+  # `optim()` stops once the objective barely changes, so its solution is only
+  # accurate to about 1e-5.
   expect_equal(actual, expected, tolerance = 1e-4)
+  # The objective is convex, so a zero gradient means a minimum.
+  residual <- weight * (outer(actual, actual, \(from, to) to - from) - 1)
+  expect_equal(colSums(residual), rowSums(residual))
+  expect_equal(
+    center_within_parts(actual, total_weight, rep(1, length(actual))),
+    actual
+  )
   # Allow for rounding: the analytic solution must not be worse than optim().
-  expect_lte(objective(actual), optimum$value * (1 + 1e-10))
+  expect_lte(objective(actual), optimum$value * (1 + sqrt(.Machine$double.eps)))
   expect_equal(
     suppressMessages(io_trophic_incoherence(iotable)),
     optimum$value / sum(weight)
@@ -212,7 +221,13 @@ test_that("io_trophic_level agrees with numerically minimizing the trophic objec
 
   actual <- as.numeric(as.matrix(io_trophic_level(disconnected$iotable)))
   expect_equal(actual, expected, tolerance = 1e-4)
-  expect_lte(objective(actual), optimum$value * (1 + 1e-10))
+  residual <- weight * (outer(actual, actual, \(from, to) to - from) - 1)
+  expect_equal(colSums(residual), rowSums(residual))
+  expect_equal(
+    center_within_parts(actual, network$total_weight, disconnected$part),
+    actual
+  )
+  expect_lte(objective(actual), optimum$value * (1 + sqrt(.Machine$double.eps)))
   expect_equal(
     io_trophic_incoherence(disconnected$iotable),
     optimum$value / sum(weight)
@@ -291,6 +306,13 @@ test_that("io_trophic with paths = \"all\" agrees with numerically minimizing th
   }
   total_weight <- rowSums(weight) + colSums(weight)
   actual <- as.numeric(as.matrix(io_trophic_level(iotable, paths = "all")))
+  # Both objectives have the gradient of the target objective.
+  residual <- weight * (level_diff(actual) - path_length)
+  expect_equal(colSums(residual), rowSums(residual))
+  expect_equal(
+    center_within_parts(actual, total_weight, rep(1, length(actual))),
+    actual
+  )
 
   for (objective in list(path_objective, target_objective)) {
     optimum <- optim(
@@ -302,7 +324,10 @@ test_that("io_trophic with paths = \"all\" agrees with numerically minimizing th
     expected <- optimum$par -
       sum(total_weight * optimum$par) / sum(total_weight)
     expect_equal(actual, expected, tolerance = 1e-4)
-    expect_lte(objective(actual), optimum$value * (1 + 1e-10))
+    expect_lte(
+      objective(actual),
+      optimum$value * (1 + sqrt(.Machine$double.eps))
+    )
   }
   # `optimum` is now the minimum of the target objective.
   expect_equal(

@@ -163,7 +163,17 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
         paths = paths
       ))))
       expect_equal(sum(actual * (laplacian %*% actual)), optimum$value)
+      # `optim()` stops once the quotient barely changes, so its solution is
+      # only accurate to about 1e-5.
       expect_equal(actual, expected, tolerance = 1e-4)
+      # A stationary point of the quotient solves `L h = lambda D h`.
+      expect_equal(
+        as.vector(laplacian %*% actual),
+        optimum$value * constraint_weight * actual
+      )
+      expect_equal(project(actual), actual)
+      expect_equal(sum(constraint_weight * actual^2), 1)
+      expect_gt(actual[which.max(abs(actual))], 0)
     }
   }
 })
@@ -204,7 +214,15 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       disconnected$iotable,
       normalized = normalized
     )))
+    expect_equal(sum(actual * (laplacian %*% actual)), optimum$value)
     expect_equal(actual, expected, tolerance = 1e-4)
+    expect_equal(
+      as.vector(laplacian %*% actual),
+      optimum$value * constraint_weight * actual
+    )
+    expect_equal(project(actual), actual)
+    expect_equal(sum(constraint_weight * actual^2), 1)
+    expect_gt(actual[which.max(abs(actual))], 0)
   }
 })
 
