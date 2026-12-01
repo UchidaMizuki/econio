@@ -160,8 +160,8 @@ io_reclass <- function(
 }
 
 # Build the reclassification data of one column of the dimension names,
-# `dim_name_col` (`"region"` or `"sector"`), keeping values of the table that aren't
-# in `axis_data` as they are.
+# `dim_name_col` (`"region"` or `"sector"`), keeping values of the table that
+# aren't in `axis_data` as they are.
 io_reclass_axis_data <- function(
   axis_data,
   dim_name,
