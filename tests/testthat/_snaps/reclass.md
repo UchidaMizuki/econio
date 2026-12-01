@@ -16,6 +16,16 @@
       ! The weights in `input_sector_data` must sum to 1 for each `from` value.
       x industry_2: NA.
 
+# io_reclass() checks for `from` values that aren't in the table
+
+    Code
+      io_reclass(iotable, input_sector_data = sector_data, check_axes = FALSE)
+    Condition
+      Error in `io_reclass()`:
+      ! `from` in `input_sector_data` has 1 value that isn't in the table:
+      x "industry_9"
+      i Use `unmatched = "ignore"` to drop them.
+
 # io_reclass() validates its scalar arguments
 
     Code
@@ -39,4 +49,3 @@
     Condition
       Error in `io_reclass()`:
       ! `from_col` must be a single string, not the number 1.
-

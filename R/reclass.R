@@ -11,6 +11,10 @@
 #' By default, `.Machine$double.eps^0.5`.
 #' @param check_axes A scalar logical. If `TRUE`, the input and output axes are
 #' checked to be identical. By default, `TRUE`.
+#' @param unmatched How to handle `from` values in the reclassification data
+#' that aren't in the table, e.g. typos, as in [dplyr::rows_update()]: `"error"`
+#' (the default) to error, or `"ignore"` to drop them. Values of the table that
+#' aren't in the reclassification data are always kept as they are.
 #'
 #' @return A reclassified input-output table.
 #'
@@ -25,13 +29,15 @@ io_reclass <- function(
   to_col = "to",
   weight_col = "weight",
   weight_tolerance = .Machine$double.eps^0.5,
-  check_axes = TRUE
+  check_axes = TRUE,
+  unmatched = c("error", "ignore")
 ) {
   rlang::check_string(from_col)
   rlang::check_string(to_col)
   rlang::check_string(weight_col)
   rlang::check_number_decimal(weight_tolerance, min = 0)
   rlang::check_bool(check_axes)
+  unmatched <- rlang::arg_match(unmatched)
 
   dim_names <- dimnames(data)
   dim_name_input <- dim_names$input
@@ -40,20 +46,22 @@ io_reclass <- function(
   input_sector_data <- io_reclass_axis_data(
     axis_data = input_sector_data,
     dim_name = dim_name_input,
-    type = "sector",
+    dim_name_col = "sector",
     from_col = {{ from_col }},
     to_col = {{ to_col }},
     weight_col = {{ weight_col }},
-    weight_tolerance = weight_tolerance
+    weight_tolerance = weight_tolerance,
+    unmatched = unmatched
   )
   output_sector_data <- io_reclass_axis_data(
     axis_data = output_sector_data,
     dim_name = dim_name_output,
-    type = "sector",
+    dim_name_col = "sector",
     from_col = {{ from_col }},
     to_col = {{ to_col }},
     weight_col = {{ weight_col }},
-    weight_tolerance = weight_tolerance
+    weight_tolerance = weight_tolerance,
+    unmatched = unmatched
   )
 
   if (inherits(data, "io_table_regional")) {
@@ -82,20 +90,22 @@ io_reclass <- function(
     input_region_data <- io_reclass_axis_data(
       axis_data = input_region_data,
       dim_name = dim_name_input,
-      type = "region",
+      dim_name_col = "region",
       from_col = {{ from_col }},
       to_col = {{ to_col }},
       weight_col = {{ weight_col }},
-      weight_tolerance = weight_tolerance
+      weight_tolerance = weight_tolerance,
+      unmatched = unmatched
     )
     output_region_data <- io_reclass_axis_data(
       axis_data = output_region_data,
       dim_name = dim_name_output,
-      type = "region",
+      dim_name_col = "region",
       from_col = {{ from_col }},
       to_col = {{ to_col }},
       weight_col = {{ weight_col }},
-      weight_tolerance = weight_tolerance
+      weight_tolerance = weight_tolerance,
+      unmatched = unmatched
     )
 
     input_data <- tidyr::expand_grid(
@@ -149,20 +159,24 @@ io_reclass <- function(
   data
 }
 
+# Build the reclassification data of one column of the dimension names,
+# `dim_name_col` (`"region"` or `"sector"`), keeping values of the table that
+# aren't in `axis_data` as they are.
 io_reclass_axis_data <- function(
   axis_data,
   dim_name,
-  type,
+  dim_name_col,
   from_col,
   to_col,
   weight_col,
   weight_tolerance,
+  unmatched,
   call = rlang::caller_env()
 ) {
   axis_data_name <- rlang::as_label(rlang::enquo(axis_data))
 
   if (is.null(axis_data)) {
-    value <- vctrs::vec_unique(dim_name[[type]])
+    value <- vctrs::vec_unique(dim_name[[dim_name_col]])
     axis_data <- tibble::tibble(
       from = value,
       to = value,
@@ -175,6 +189,21 @@ io_reclass_axis_data <- function(
         to = {{ to_col }},
         weight = {{ weight_col }}
       )
+    # Region or sector names in the table, to compare with `from`. Sectors
+    # are stored with their sector type (e.g. industry or value added), so
+    # take only their names.
+    if (dim_name_col == "sector") {
+      table_values <- io_sector_name(dim_name)
+    } else {
+      table_values <- dim_name[[dim_name_col]]
+    }
+    io_reclass_check_unmatched(
+      from = axis_data$from,
+      table_values = table_values,
+      axis_data_name = axis_data_name,
+      unmatched = unmatched,
+      call = call
+    )
     weight_total <- axis_data |>
       dplyr::summarise(weight_total = sum(.data$weight), .by = "from") |>
       # Keep missing totals, which can't be checked, as mismatches.
@@ -193,7 +222,7 @@ io_reclass_axis_data <- function(
         call = call
       )
     }
-    if (type == "sector") {
+    if (dim_name_col == "sector") {
       axis_data <- axis_data |>
         dplyr::mutate(
           sector_type = vctrs::vec_slice(
@@ -211,7 +240,7 @@ io_reclass_axis_data <- function(
 
     from_axis_data <- axis_data$from
     axis_data <- tibble::tibble(
-      from = vctrs::vec_unique(dim_name[[type]])
+      from = vctrs::vec_unique(dim_name[[dim_name_col]])
     ) |>
       dplyr::left_join(axis_data, by = "from") |>
       dplyr::mutate(
@@ -221,4 +250,28 @@ io_reclass_axis_data <- function(
       tidyr::replace_na(list(weight = 1))
   }
   axis_data
+}
+
+# Check for `from` values of the reclassification data that aren't in the
+# table, e.g. typos, and error unless `unmatched = "ignore"`.
+io_reclass_check_unmatched <- function(
+  from,
+  table_values,
+  axis_data_name,
+  unmatched,
+  call = rlang::caller_env()
+) {
+  from_unmatched <- setdiff(from, table_values)
+  if (unmatched == "ignore" || length(from_unmatched) == 0) {
+    return(invisible())
+  }
+  cli::cli_abort(
+    c(
+      "{.var from} in {.arg {axis_data_name}} has {length(from_unmatched)} value{?s} that {?isn't/aren't} in the table:",
+      "x" = "{.val {from_unmatched}}",
+      "i" = 'Use {.code unmatched = "ignore"} to drop them.'
+    ),
+    class = "econio_error_unmatched",
+    call = call
+  )
 }

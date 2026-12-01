@@ -77,6 +77,44 @@ test_that("io_reclass() rejects missing weights", {
   )
 })
 
+test_that("io_reclass() checks for `from` values that aren't in the table", {
+  iotable <- read_iotable_dummy("regional_competitive_import")
+  sector_data <- tibble::tribble(
+    ~from        , ~to    , ~weight ,
+    "industry_1" , "rest" ,       1 ,
+    "industry_2" , "rest" ,       1 ,
+    "industry_9" , "rest" ,       1
+  )
+  expect_snapshot(
+    io_reclass(iotable, input_sector_data = sector_data, check_axes = FALSE),
+    error = TRUE
+  )
+  expect_equal(
+    io_reclass(
+      iotable,
+      input_sector_data = sector_data,
+      check_axes = FALSE,
+      unmatched = "ignore"
+    ),
+    io_reclass(
+      iotable,
+      input_sector_data = sector_data[1:2, ],
+      check_axes = FALSE
+    )
+  )
+
+  iotable <- read_iotable_dummy("multiregional_competitive_import")
+  region_data <- tibble::tribble(
+    ~from      , ~to    , ~weight ,
+    "region_2" , "rest" ,       1 ,
+    "region_9" , "rest" ,       1
+  )
+  expect_error(
+    io_reclass(iotable, input_region_data = region_data, check_axes = FALSE),
+    class = "econio_error_unmatched"
+  )
+})
+
 test_that("io_reclass() aggregates regions", {
   region_data <- tibble::tribble(
     ~from      , ~to    , ~weight ,
@@ -160,3 +198,4 @@ test_that("io_reclass() validates its scalar arguments", {
   expect_snapshot(io_reclass(iotable, check_axes = "yes"), error = TRUE)
   expect_snapshot(io_reclass(iotable, from_col = 1), error = TRUE)
 })
+
