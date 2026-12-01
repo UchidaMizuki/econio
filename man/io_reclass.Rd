@@ -26,9 +26,7 @@ If \code{NULL}, no reclassification is performed for that axis. By default,
 \code{NULL}.}
 
 \item{from_col, to_col, weight_col}{Names of the columns in the
-reclassification data. Defaults are \code{"from"}, \code{"to"}, and \code{"weight"}. If the
-weight column is missing, all weights are 1, i.e. the data only aggregates
-values.}
+reclassification data. Defaults are \code{"from"}, \code{"to"}, and \code{"weight"}.}
 
 \item{weight_tolerance}{Tolerance for checking that weights sum to 1.
 By default, \code{.Machine$double.eps^0.5}.}

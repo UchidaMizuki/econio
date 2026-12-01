@@ -59,37 +59,3 @@
     Condition
       Error in `io_reclass()`:
       ! `from_col` must be a single string, not the number 1.
-
-# io_reclass_common() validates its arguments
-
-    Code
-      io_reclass_common(1, x_col = "x", y_col = "y")
-    Condition
-      Error in `io_reclass_common()`:
-      ! `data` must be a data frame, not a number.
-
----
-
-    Code
-      io_reclass_common(data, x_col = "x", y_col = "x")
-    Condition
-      Error in `io_reclass_common()`:
-      ! `x_col` and `y_col` must be different.
-
----
-
-    Code
-      io_reclass_common(data, x_col = "x", y_col = "y")
-    Condition
-      Error in `io_reclass_common()`:
-      ! `x` in `data` must not have missing values.
-
-# io_reclass_common() rejects duplicate common names
-
-    Code
-      io_reclass_common(data, x_col = "x", y_col = "y")
-    Condition
-      Error in `io_reclass_common()`:
-      ! Common values must have unique names.
-      x Names used by more than one common value: "b".
-

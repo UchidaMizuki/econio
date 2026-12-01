@@ -12,8 +12,6 @@
 * `io_reclass()` now errors when weights are missing (`NA`), instead of skipping the check that they sum to 1.
 * `io_reclass()` gains `extra_from`, which by default errors when the reclassification data has `from` values that aren't in the table, e.g. from typos, instead of silently dropping them; use `extra_from = "warn"` or `"ignore"` to allow them. Values of the table that aren't in the reclassification data are still kept as they are.
 * `io_reclass()` now validates `from_col`, `to_col`, `weight_col`, `weight_tolerance`, and `check_axes`.
-* `io_reclass()` no longer requires a weight column; without one, all weights are 1.
-* `io_reclass_common()` is a new function that finds the finest common classification of two classifications from a many-to-many correspondence, e.g. between the sectors of a prefectural table and the national table, as the connected components of their bipartite graph, and returns the data to aggregate both tables to it with `io_reclass()`.
 * `io_regional_demand()` returns the intermediate and final demand within the same region that import coefficients are based on, optionally without its negative transactions (#69).
 * `io_spectral_embedding()` is now marked as experimental.
 * `io_spectral_embedding()` returns the Laplacian spectral embedding (Fiedler vector) of the domestic production network, minimizing the graph Dirichlet energy; pair it with `io_trophic_level()` for a directed supply-chain map.

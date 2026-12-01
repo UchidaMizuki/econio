@@ -77,34 +77,13 @@ test_that("io_reclass() rejects missing weights", {
   )
 })
 
-test_that("io_reclass() assumes weights of 1 without a weight column", {
-  iotable <- read_iotable_dummy("regional_competitive_import")
-  sector_data <- tibble::tribble(
-    ~from        , ~to    ,
-    "industry_1" , "rest" ,
-    "industry_2" , "rest"
-  )
-  expect_equal(
-    io_reclass(
-      iotable,
-      input_sector_data = sector_data,
-      output_sector_data = sector_data
-    ),
-    io_reclass(
-      iotable,
-      input_sector_data = dplyr::mutate(sector_data, weight = 1),
-      output_sector_data = dplyr::mutate(sector_data, weight = 1)
-    )
-  )
-})
-
 test_that("io_reclass() checks for `from` values that aren't in the table", {
   iotable <- read_iotable_dummy("regional_competitive_import")
   sector_data <- tibble::tribble(
-    ~from        , ~to    ,
-    "industry_1" , "rest" ,
-    "industry_2" , "rest" ,
-    "industry_9" , "rest"
+    ~from        , ~to    , ~weight ,
+    "industry_1" , "rest" ,       1 ,
+    "industry_2" , "rest" ,       1 ,
+    "industry_9" , "rest" ,       1
   )
   expect_snapshot(
     io_reclass(iotable, input_sector_data = sector_data, check_axes = FALSE),
@@ -134,9 +113,9 @@ test_that("io_reclass() checks for `from` values that aren't in the table", {
 
   iotable <- read_iotable_dummy("multiregional_competitive_import")
   region_data <- tibble::tribble(
-    ~from      , ~to    ,
-    "region_2" , "rest" ,
-    "region_9" , "rest"
+    ~from      , ~to    , ~weight ,
+    "region_2" , "rest" ,       1 ,
+    "region_9" , "rest" ,       1
   )
   expect_error(
     io_reclass(iotable, input_region_data = region_data, check_axes = FALSE),
@@ -228,96 +207,3 @@ test_that("io_reclass() validates its scalar arguments", {
   expect_snapshot(io_reclass(iotable, from_col = 1), error = TRUE)
 })
 
-test_that("io_reclass_common() merges connected values", {
-  data <- tibble::tribble(
-    ~pref       , ~nation     ,
-    "crops"     , "rice"      ,
-    "crops"     , "wheat"     ,
-    "livestock" , "livestock" ,
-    "food"      , "food"      ,
-    "beverages" , "food"      ,
-    "a"         , "ab"        ,
-    "b"         , "ab"        ,
-    "b"         , "bc"        ,
-    "c"         , "bc"        ,
-    "c"         , "bc"
-  )
-  expect_equal(
-    io_reclass_common(data, x_col = "pref", y_col = "nation"),
-    list(
-      pref = tibble::tribble(
-        ~from       , ~to         , ~weight ,
-        "crops"     , "crops"     ,       1 ,
-        "livestock" , "livestock" ,       1 ,
-        "food"      , "food"      ,       1 ,
-        "beverages" , "food"      ,       1 ,
-        "a"         , "ab + bc"   ,       1 ,
-        "b"         , "ab + bc"   ,       1 ,
-        "c"         , "ab + bc"   ,       1
-      ),
-      nation = tibble::tribble(
-        ~from       , ~to         , ~weight ,
-        "rice"      , "crops"     ,       1 ,
-        "wheat"     , "crops"     ,       1 ,
-        "livestock" , "livestock" ,       1 ,
-        "food"      , "food"      ,       1 ,
-        "ab"        , "ab + bc"   ,       1 ,
-        "bc"        , "ab + bc"   ,       1
-      )
-    )
-  )
-})
-
-test_that("io_reclass_common() aggregates two tables to the same sectors", {
-  iotable <- read_iotable_dummy("regional_competitive_import")
-  data <- tibble::tribble(
-    ~x           , ~y           ,
-    "industry_1" , "industry_1" ,
-    "industry_2" , "industry_1" ,
-    "industry_3" , "industry_3"
-  )
-  common <- io_reclass_common(data, x_col = "x", y_col = "y")
-  sector_data <- tibble::tibble(from = "industry_2", to = "industry_1")
-  expect_equal(
-    io_reclass(
-      iotable,
-      input_sector_data = common$x,
-      output_sector_data = common$x
-    ),
-    io_reclass(
-      iotable,
-      input_sector_data = sector_data,
-      output_sector_data = sector_data
-    )
-  )
-})
-
-test_that("io_reclass_common() validates its arguments", {
-  data <- tibble::tribble(
-    ~x  , ~y  ,
-    "a" , "b" ,
-    NA  , "a"
-  )
-  expect_snapshot(io_reclass_common(1, x_col = "x", y_col = "y"), error = TRUE)
-  expect_snapshot(
-    io_reclass_common(data, x_col = "x", y_col = "x"),
-    error = TRUE
-  )
-  expect_snapshot(
-    io_reclass_common(data, x_col = "x", y_col = "y"),
-    error = TRUE
-  )
-})
-
-test_that("io_reclass_common() rejects duplicate common names", {
-  data <- tibble::tribble(
-    ~x  , ~y  ,
-    "a" , "b" ,
-    "b" , "c" ,
-    "b" , "d"
-  )
-  expect_snapshot(
-    io_reclass_common(data, x_col = "x", y_col = "y"),
-    error = TRUE
-  )
-})
