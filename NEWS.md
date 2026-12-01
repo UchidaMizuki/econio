@@ -10,7 +10,7 @@
 * `io_induced_production()` returns the production of each industry induced by final demand and exports (and, for competitive import type tables with `open_economy = FALSE`, by imports) through the Leontief inverse; together they add up to total input, including in multi-regional competitive import type tables with `open_economy = TRUE`.
 * `io_input_coef()`, `io_output_coef()`, `io_leontief_inverse()`, and `io_ghosh_inverse()` now report invalid `open_economy` values against the calling function with a clearer error message.
 * `io_reclass()` now errors when weights are missing (`NA`), instead of skipping the check that they sum to 1.
-* `io_reclass()` gains `extra_from`, which by default errors when the reclassification data has `from` values that aren't in the table, e.g. from typos, instead of silently dropping them; use `extra_from = "warn"` or `"ignore"` to allow them. Values of the table that aren't in the reclassification data are still kept as they are.
+* `io_reclass()` gains `unmatched`, which by default errors when the reclassification data has `from` values that aren't in the table, e.g. from typos, instead of silently dropping them; use `unmatched = "ignore"` to drop them as before, as in `dplyr::rows_update()`. Values of the table that aren't in the reclassification data are still kept as they are.
 * `io_reclass()` now validates `from_col`, `to_col`, `weight_col`, `weight_tolerance`, and `check_axes`.
 * `io_regional_demand()` returns the intermediate and final demand within the same region that import coefficients are based on, optionally without its negative transactions (#69).
 * `io_spectral_embedding()` is now marked as experimental.

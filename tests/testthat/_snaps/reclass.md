@@ -24,17 +24,7 @@
       Error in `io_reclass()`:
       ! `from` in `input_sector_data` has 1 value that isn't in the table:
       x "industry_9"
-      i Use `extra_from = "ignore"` to drop them.
-
----
-
-    Code
-      out <- io_reclass(iotable, input_sector_data = sector_data, check_axes = FALSE,
-        extra_from = "warn")
-    Condition
-      Warning in `io_reclass()`:
-      `from` in `input_sector_data` has 1 value that isn't in the table:
-      x "industry_9"
+      i Use `unmatched = "ignore"` to drop them.
 
 # io_reclass() validates its scalar arguments
 

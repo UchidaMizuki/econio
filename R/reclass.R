@@ -11,10 +11,10 @@
 #' By default, `.Machine$double.eps^0.5`.
 #' @param check_axes A scalar logical. If `TRUE`, the input and output axes are
 #' checked to be identical. By default, `TRUE`.
-#' @param extra_from What to do when the reclassification data has `from`
-#' values that aren't in the table, e.g. from typos or from data for another
-#' table: `"error"` (the default), `"warn"`, or `"ignore"`. Values of the table
-#' that aren't in the reclassification data are always kept as they are.
+#' @param unmatched How to handle `from` values in the reclassification data
+#' that aren't in the table, e.g. typos, as in [dplyr::rows_update()]: `"error"`
+#' (the default) to error, or `"ignore"` to drop them. Values of the table that
+#' aren't in the reclassification data are always kept as they are.
 #'
 #' @return A reclassified input-output table.
 #'
@@ -30,14 +30,14 @@ io_reclass <- function(
   weight_col = "weight",
   weight_tolerance = .Machine$double.eps^0.5,
   check_axes = TRUE,
-  extra_from = c("error", "warn", "ignore")
+  unmatched = c("error", "ignore")
 ) {
   rlang::check_string(from_col)
   rlang::check_string(to_col)
   rlang::check_string(weight_col)
   rlang::check_number_decimal(weight_tolerance, min = 0)
   rlang::check_bool(check_axes)
-  extra_from <- rlang::arg_match(extra_from)
+  unmatched <- rlang::arg_match(unmatched)
 
   dim_names <- dimnames(data)
   dim_name_input <- dim_names$input
@@ -51,7 +51,7 @@ io_reclass <- function(
     to_col = {{ to_col }},
     weight_col = {{ weight_col }},
     weight_tolerance = weight_tolerance,
-    extra_from = extra_from
+    unmatched = unmatched
   )
   output_sector_data <- io_reclass_axis_data(
     axis_data = output_sector_data,
@@ -61,7 +61,7 @@ io_reclass <- function(
     to_col = {{ to_col }},
     weight_col = {{ weight_col }},
     weight_tolerance = weight_tolerance,
-    extra_from = extra_from
+    unmatched = unmatched
   )
 
   if (inherits(data, "io_table_regional")) {
@@ -95,7 +95,7 @@ io_reclass <- function(
       to_col = {{ to_col }},
       weight_col = {{ weight_col }},
       weight_tolerance = weight_tolerance,
-      extra_from = extra_from
+      unmatched = unmatched
     )
     output_region_data <- io_reclass_axis_data(
       axis_data = output_region_data,
@@ -105,7 +105,7 @@ io_reclass <- function(
       to_col = {{ to_col }},
       weight_col = {{ weight_col }},
       weight_tolerance = weight_tolerance,
-      extra_from = extra_from
+      unmatched = unmatched
     )
 
     input_data <- tidyr::expand_grid(
@@ -167,7 +167,7 @@ io_reclass_axis_data <- function(
   to_col,
   weight_col,
   weight_tolerance,
-  extra_from,
+  unmatched,
   call = rlang::caller_env()
 ) {
   axis_data_name <- rlang::as_label(rlang::enquo(axis_data))
@@ -192,11 +192,11 @@ io_reclass_axis_data <- function(
     } else {
       table_values <- dim_name[[type]]
     }
-    io_reclass_check_extra_from(
+    io_reclass_check_unmatched(
       from = axis_data$from,
       table_values = table_values,
       axis_data_name = axis_data_name,
-      extra_from = extra_from,
+      unmatched = unmatched,
       call = call
     )
     weight_total <- axis_data |>
@@ -248,30 +248,25 @@ io_reclass_axis_data <- function(
 }
 
 # Check for `from` values of the reclassification data that aren't in the
-# table, e.g. typos. Depending on `extra_from`, error, warn, or do nothing.
-io_reclass_check_extra_from <- function(
+# table, e.g. typos, and error unless `unmatched = "ignore"`.
+io_reclass_check_unmatched <- function(
   from,
   table_values,
   axis_data_name,
-  extra_from,
+  unmatched,
   call = rlang::caller_env()
 ) {
-  extra <- setdiff(from, table_values)
-  if (extra_from == "ignore" || length(extra) == 0) {
+  from_unmatched <- setdiff(from, table_values)
+  if (unmatched == "ignore" || length(from_unmatched) == 0) {
     return(invisible())
   }
-  message <- c(
-    "{.var from} in {.arg {axis_data_name}} has {length(extra)} value{?s} that {?isn't/aren't} in the table:",
-    "x" = "{.val {extra}}"
+  cli::cli_abort(
+    c(
+      "{.var from} in {.arg {axis_data_name}} has {length(from_unmatched)} value{?s} that {?isn't/aren't} in the table:",
+      "x" = "{.val {from_unmatched}}",
+      "i" = 'Use {.code unmatched = "ignore"} to drop them.'
+    ),
+    class = "econio_error_unmatched",
+    call = call
   )
-  if (extra_from == "error") {
-    cli::cli_abort(
-      c(message, "i" = 'Use {.code extra_from = "ignore"} to drop them.'),
-      class = "econio_error_extra_from",
-      call = call
-    )
-  } else {
-    cli::cli_warn(message, class = "econio_warning_extra_from", call = call)
-  }
-  invisible()
 }

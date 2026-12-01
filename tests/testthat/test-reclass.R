@@ -89,20 +89,12 @@ test_that("io_reclass() checks for `from` values that aren't in the table", {
     io_reclass(iotable, input_sector_data = sector_data, check_axes = FALSE),
     error = TRUE
   )
-  expect_snapshot(
-    out <- io_reclass(
-      iotable,
-      input_sector_data = sector_data,
-      check_axes = FALSE,
-      extra_from = "warn"
-    )
-  )
   expect_equal(
     io_reclass(
       iotable,
       input_sector_data = sector_data,
       check_axes = FALSE,
-      extra_from = "ignore"
+      unmatched = "ignore"
     ),
     io_reclass(
       iotable,
@@ -119,7 +111,7 @@ test_that("io_reclass() checks for `from` values that aren't in the table", {
   )
   expect_error(
     io_reclass(iotable, input_region_data = region_data, check_axes = FALSE),
-    class = "econio_error_extra_from"
+    class = "econio_error_unmatched"
   )
 })
 
