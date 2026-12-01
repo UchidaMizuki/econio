@@ -14,7 +14,8 @@ io_reclass(
   to_col = "to",
   weight_col = "weight",
   weight_tolerance = .Machine$double.eps^0.5,
-  check_axes = TRUE
+  check_axes = TRUE,
+  extra_from = c("error", "warn", "ignore")
 )
 }
 \arguments{
@@ -25,13 +26,20 @@ If \code{NULL}, no reclassification is performed for that axis. By default,
 \code{NULL}.}
 
 \item{from_col, to_col, weight_col}{Names of the columns in the
-reclassification data. Defaults are \code{"from"}, \code{"to"}, and \code{"weight"}.}
+reclassification data. Defaults are \code{"from"}, \code{"to"}, and \code{"weight"}. If the
+weight column is missing, all weights are 1, i.e. the data only aggregates
+values.}
 
 \item{weight_tolerance}{Tolerance for checking that weights sum to 1.
 By default, \code{.Machine$double.eps^0.5}.}
 
 \item{check_axes}{A scalar logical. If \code{TRUE}, the input and output axes are
 checked to be identical. By default, \code{TRUE}.}
+
+\item{extra_from}{What to do when the reclassification data has \code{from}
+values that aren't in the table, e.g. from typos or from data for another
+table: \code{"error"} (the default), \code{"warn"}, or \code{"ignore"}. Values of the table
+that aren't in the reclassification data are always kept as they are.}
 }
 \value{
 A reclassified input-output table.
