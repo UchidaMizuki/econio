@@ -186,13 +186,15 @@ io_reclass_axis_data <- function(
         to = {{ to_col }},
         weight = {{ weight_col }}
       )
+    # Region or sector names in the table, to compare with `from`.
+    if (type == "sector") {
+      table_values <- io_sector_name(dim_name)
+    } else {
+      table_values <- dim_name[[type]]
+    }
     io_reclass_check_extra_from(
       from = axis_data$from,
-      values = if (type == "sector") {
-        io_sector_name(dim_name)
-      } else {
-        dim_name[[type]]
-      },
+      table_values = table_values,
       axis_data_name = axis_data_name,
       extra_from = extra_from,
       call = call
@@ -245,15 +247,17 @@ io_reclass_axis_data <- function(
   axis_data
 }
 
+# Check for `from` values of the reclassification data that aren't in the
+# table, e.g. typos. Depending on `extra_from`, error, warn, or do nothing.
 io_reclass_check_extra_from <- function(
   from,
-  values,
+  table_values,
   axis_data_name,
   extra_from,
   call = rlang::caller_env()
 ) {
-  extra <- vctrs::vec_unique(from[!vctrs::vec_in(from, values)])
-  if (extra_from == "ignore" || vctrs::vec_is_empty(extra)) {
+  extra <- setdiff(from, table_values)
+  if (extra_from == "ignore" || length(extra) == 0) {
     return(invisible())
   }
   message <- c(
@@ -271,4 +275,3 @@ io_reclass_check_extra_from <- function(
   }
   invisible()
 }
-
