@@ -46,7 +46,7 @@ io_reclass <- function(
   input_sector_data <- io_reclass_axis_data(
     axis_data = input_sector_data,
     dim_name = dim_name_input,
-    type = "sector",
+    dim_col = "sector",
     from_col = {{ from_col }},
     to_col = {{ to_col }},
     weight_col = {{ weight_col }},
@@ -56,7 +56,7 @@ io_reclass <- function(
   output_sector_data <- io_reclass_axis_data(
     axis_data = output_sector_data,
     dim_name = dim_name_output,
-    type = "sector",
+    dim_col = "sector",
     from_col = {{ from_col }},
     to_col = {{ to_col }},
     weight_col = {{ weight_col }},
@@ -90,7 +90,7 @@ io_reclass <- function(
     input_region_data <- io_reclass_axis_data(
       axis_data = input_region_data,
       dim_name = dim_name_input,
-      type = "region",
+      dim_col = "region",
       from_col = {{ from_col }},
       to_col = {{ to_col }},
       weight_col = {{ weight_col }},
@@ -100,7 +100,7 @@ io_reclass <- function(
     output_region_data <- io_reclass_axis_data(
       axis_data = output_region_data,
       dim_name = dim_name_output,
-      type = "region",
+      dim_col = "region",
       from_col = {{ from_col }},
       to_col = {{ to_col }},
       weight_col = {{ weight_col }},
@@ -159,10 +159,13 @@ io_reclass <- function(
   data
 }
 
+# Build the reclassification data of one column of the dimension names,
+# `dim_col` (`"region"` or `"sector"`), keeping values of the table that aren't
+# in `axis_data` as they are.
 io_reclass_axis_data <- function(
   axis_data,
   dim_name,
-  type,
+  dim_col,
   from_col,
   to_col,
   weight_col,
@@ -173,7 +176,7 @@ io_reclass_axis_data <- function(
   axis_data_name <- rlang::as_label(rlang::enquo(axis_data))
 
   if (is.null(axis_data)) {
-    value <- vctrs::vec_unique(dim_name[[type]])
+    value <- vctrs::vec_unique(dim_name[[dim_col]])
     axis_data <- tibble::tibble(
       from = value,
       to = value,
@@ -186,11 +189,13 @@ io_reclass_axis_data <- function(
         to = {{ to_col }},
         weight = {{ weight_col }}
       )
-    # Region or sector names in the table, to compare with `from`.
-    if (type == "sector") {
+    # Region or sector names in the table, to compare with `from`. Sectors
+    # are stored with their sector type (e.g. industry or value added), so
+    # take only their names.
+    if (dim_col == "sector") {
       table_values <- io_sector_name(dim_name)
     } else {
-      table_values <- dim_name[[type]]
+      table_values <- dim_name[[dim_col]]
     }
     io_reclass_check_unmatched(
       from = axis_data$from,
@@ -217,7 +222,7 @@ io_reclass_axis_data <- function(
         call = call
       )
     }
-    if (type == "sector") {
+    if (dim_col == "sector") {
       axis_data <- axis_data |>
         dplyr::mutate(
           sector_type = vctrs::vec_slice(
@@ -235,7 +240,7 @@ io_reclass_axis_data <- function(
 
     from_axis_data <- axis_data$from
     axis_data <- tibble::tibble(
-      from = vctrs::vec_unique(dim_name[[type]])
+      from = vctrs::vec_unique(dim_name[[dim_col]])
     ) |>
       dplyr::left_join(axis_data, by = "from") |>
       dplyr::mutate(
