@@ -55,7 +55,7 @@ There are three possible ways to run code, listed in rough order of desirability
 - Follow the tidyverse style guide
 - Always run `air format .` after generating code.
 - Use the base pipe operator (`|>`), not the magrittr pipe (`%>%`).
-- Use `\() ...` for single-line anonymous functions. For all other cases, use `function() {...}`.
+- Use `\() ...` for single-line anonymous functions. Anonymous functions passed to `purrr::map()` and similar may also use `\(arg) {...}` when they span several lines. For all other cases, use `function() {...}`.
 
 ### Test style
 
