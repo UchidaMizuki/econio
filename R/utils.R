@@ -31,5 +31,5 @@ format_number <- function(x, compare_to = NULL) {
     digits_needed <- ceiling(-log10(abs(x - compare_to) / abs(compare_to))) + 1
     digits <- pmin(pmax(digits_needed, digits, na.rm = TRUE), 15)
   }
-  purrr::map2_chr(x, digits, \(x, digits) format(x, digits = digits))
+  purrr::map2_chr(x, digits, \(value, digits) format(value, digits = digits))
 }

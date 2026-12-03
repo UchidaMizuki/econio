@@ -98,7 +98,7 @@ io_network_weight <- function(weight, path_length, dim_name) {
 io_laplacian_eigen <- function(network, normalized = TRUE) {
   total_weight <- network$total_weight
   scale <- if (normalized) {
-    ifelse(total_weight > 0, 1 / sqrt(total_weight), 0)
+    dplyr::if_else(total_weight > 0, 1 / sqrt(total_weight), 0)
   } else {
     rep(1, length(total_weight))
   }
