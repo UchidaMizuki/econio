@@ -365,22 +365,22 @@ test_that("io_table_to_regional() works", {
 
     iotable_dummy_regional <- io_table_to_regional(iotable_dummy)
     total_output_regional <- iotable_dummy_regional |>
-      purrr::imap(\(x, i) {
-        io_total_output(x) |>
+      purrr::imap(function(iotable, region) {
+        io_total_output(iotable) |>
           tibble::as_tibble() |>
           dplyr::mutate(
             input = input |>
-              tibble::add_column(region = i, .before = 1)
+              tibble::add_column(region = region, .before = 1)
           )
       }) |>
       dplyr::bind_rows()
     total_input_regional <- iotable_dummy_regional |>
-      purrr::imap(\(x, i) {
-        io_total_input(x) |>
+      purrr::imap(function(iotable, region) {
+        io_total_input(iotable) |>
           tibble::as_tibble() |>
           dplyr::mutate(
             output = output |>
-              tibble::add_column(region = i, .before = 1)
+              tibble::add_column(region = region, .before = 1)
           )
       }) |>
       dplyr::bind_rows()
