@@ -79,7 +79,7 @@ io_table_regional <- function(
   new_io_table(
     data,
     class = c(
-      paste0("econ_io_table_", import_type),
+      stringr::str_c("econ_io_table_", import_type),
       "econ_io_table_regional"
     )
   )
@@ -163,7 +163,7 @@ io_table_multiregional <- function(
   new_io_table(
     data,
     class = c(
-      paste0("econ_io_table_", import_type),
+      stringr::str_c("econ_io_table_", import_type),
       "econ_io_table_multiregional"
     )
   )
@@ -399,7 +399,7 @@ io_axis_label <- function(x) {
     label <- io_sector_name(label)
   }
   if ("region" %in% names(x)) {
-    label <- paste(x$region, label, sep = "/")
+    label <- stringr::str_c(x$region, "/", label)
   }
   label
 }

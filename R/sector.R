@@ -105,15 +105,16 @@ io_sector_name <- function(x) {
 format.econ_io_sector <- function(x, ...) {
   sector_type <- vctrs::field(x, "type")
   sector_name <- vctrs::field(x, "name")
-  paste(paste0("<", sector_type, ">"), sector_name)
+  stringr::str_c("<", sector_type, "> ", sector_name)
 }
 
 #' @export
 pillar_shaft.econ_io_sector <- function(x, ...) {
   sector_type <- vctrs::field(x, "type")
   sector_name <- vctrs::field(x, "name")
-  formatted <- paste(
-    pillar::style_subtle(paste0("<", sector_type, ">")),
+  formatted <- stringr::str_c(
+    pillar::style_subtle(stringr::str_c("<", sector_type, ">")),
+    " ",
     sector_name
   )
   pillar::new_pillar_shaft_simple(formatted)
