@@ -66,10 +66,7 @@ io_reclass <- function(
 
   if (inherits(data, "econ_io_table_regional")) {
     input_data <- input_sector_data |>
-      dplyr::rename_with(
-        \(column) paste(column, "input_sector", sep = "_"),
-        !"weight"
-      ) |>
+      dplyr::rename_with(\(x) paste(x, "input_sector", sep = "_"), !"weight") |>
       dibble::dibble_by(
         to_input = "to_input_sector",
         from_input = "from_input_sector",
@@ -79,7 +76,7 @@ io_reclass <- function(
       tidyr::replace_na(0)
     output_data <- output_sector_data |>
       dplyr::rename_with(
-        \(column) paste(column, "output_sector", sep = "_"),
+        \(x) paste(x, "output_sector", sep = "_"),
         !"weight"
       ) |>
       dibble::dibble_by(
@@ -113,9 +110,9 @@ io_reclass <- function(
 
     input_data <- tidyr::expand_grid(
       input_region_data |>
-        dplyr::rename_with(\(column) paste(column, "input_region", sep = "_")),
+        dplyr::rename_with(\(x) paste(x, "input_region", sep = "_")),
       input_sector_data |>
-        dplyr::rename_with(\(column) paste(column, "input_sector", sep = "_"))
+        dplyr::rename_with(\(x) paste(x, "input_sector", sep = "_"))
     ) |>
       dplyr::mutate(
         weight = .data$weight_input_region * .data$weight_input_sector,
@@ -130,9 +127,9 @@ io_reclass <- function(
       tidyr::replace_na(0)
     output_data <- tidyr::expand_grid(
       output_region_data |>
-        dplyr::rename_with(\(column) paste(column, "output_region", sep = "_")),
+        dplyr::rename_with(\(x) paste(x, "output_region", sep = "_")),
       output_sector_data |>
-        dplyr::rename_with(\(column) paste(column, "output_sector", sep = "_"))
+        dplyr::rename_with(\(x) paste(x, "output_sector", sep = "_"))
     ) |>
       dplyr::mutate(
         weight = .data$weight_output_region * .data$weight_output_sector,

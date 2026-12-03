@@ -228,7 +228,7 @@ io_import_coef <- function(
     if (axis == "input") {
       data |>
         dplyr::filter(io_sector_type(.data$input) == "industry") |>
-        dibble::apply("input", \(values) 0)
+        dibble::apply("input", \(x) 0)
     } else if (axis == "output") {
       import <- data |>
         dplyr::filter(
@@ -250,7 +250,7 @@ io_import_coef <- function(
         dplyr::filter(
           io_sector_type(.data$output) %in% c("industry", "final_demand")
         ) |>
-        dibble::apply("output", \(values) 0)
+        dibble::apply("output", \(x) 0)
     }
   } else {
     cli::cli_abort(

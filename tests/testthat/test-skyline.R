@@ -62,7 +62,7 @@ test_that("skyline autoplot and autolayer return ggplot objects", {
     geom = "segment"
   )
   expect_type(layer_segment, "list")
-  is_layer <- purrr::map_lgl(layer_segment, \(layer) inherits(layer, "Layer"))
+  is_layer <- purrr::map_lgl(layer_segment, \(x) inherits(x, "Layer"))
   expect_all_true(is_layer)
 })
 
