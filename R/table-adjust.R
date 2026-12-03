@@ -74,7 +74,7 @@ io_table_remove_reexport <- function(
   exclude_negative = FALSE
 ) {
   rlang::check_bool(exclude_negative)
-  if (!inherits(data, "io_table_competitive_import")) {
+  if (!inherits(data, "econ_io_table_competitive_import")) {
     cli::cli_abort(
       c(
         "{.arg data} must be a competitive import type input-output table.",

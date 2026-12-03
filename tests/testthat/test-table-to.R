@@ -14,7 +14,7 @@ test_that("io_table_to_competitive_import() works", {
 
     expect_s3_class(
       iotable_dummy_competitive_import,
-      "io_table_competitive_import"
+      "econ_io_table_competitive_import"
     )
     expect_true(all(dplyr::near(
       io_total_output(iotable_dummy_competitive_import),
@@ -43,7 +43,7 @@ test_that("io_table_to_noncompetitive_import() works", {
 
     expect_s3_class(
       iotable_dummy_noncompetitive_import,
-      "io_table_noncompetitive_import"
+      "econ_io_table_noncompetitive_import"
     )
     expect_true(all(dplyr::near(
       io_total_output(iotable_dummy_noncompetitive_import),
@@ -190,7 +190,7 @@ test_that("io_table_to_noncompetitive_import() checks import totals relative to 
       iotable,
       data_import = import * (1 + 1e-12)
     ),
-    "io_table_noncompetitive_import"
+    "econ_io_table_noncompetitive_import"
   )
   expect_snapshot(
     io_table_to_noncompetitive_import(iotable, data_import = import * 1.01),
@@ -398,8 +398,8 @@ test_that("io_table_to_regional() records inter-regional flows for noncompetitiv
       import_sector_name = "inflow"
     )
   expect_named(regional, c("region_1", "region_2", "region_3"))
-  expect_s3_class(regional$region_1, "io_table_regional")
-  expect_s3_class(regional$region_1, "io_table_noncompetitive_import")
+  expect_s3_class(regional$region_1, "econ_io_table_regional")
+  expect_s3_class(regional$region_1, "econ_io_table_noncompetitive_import")
 
   region_1 <- as_long_tibble(regional$region_1)
   regional_demand <- raw |>
@@ -467,8 +467,8 @@ test_that("io_table_to_regional() records inter-regional flows for competitive i
       import_sector_name = "inflow"
     )
   expect_named(regional, c("region_1", "region_2", "region_3"))
-  expect_s3_class(regional$region_1, "io_table_regional")
-  expect_s3_class(regional$region_1, "io_table_competitive_import")
+  expect_s3_class(regional$region_1, "econ_io_table_regional")
+  expect_s3_class(regional$region_1, "econ_io_table_competitive_import")
 
   region_1 <- as_long_tibble(regional$region_1)
   regional_demand <- raw |>

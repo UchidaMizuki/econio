@@ -140,7 +140,7 @@ test_that("io_table_regional() checks totals relative to total output", {
       add_zero_output_industry(data, 1e-7),
       import_type = "competitive_import"
     ),
-    "io_table_regional"
+    "econ_io_table_regional"
   )
   expect_snapshot(
     io_table_regional(
@@ -155,7 +155,7 @@ test_that("io_table_regional() checks totals relative to total output", {
       import_type = "competitive_import",
       total_tolerance = 1e-4
     ),
-    "io_table_regional"
+    "econ_io_table_regional"
   )
 })
 

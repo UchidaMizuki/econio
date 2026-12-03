@@ -4,9 +4,9 @@ io_region <- function(data) {
 }
 
 io_same_region <- function(data) {
-  if (inherits(data, "io_table_regional")) {
+  if (inherits(data, "econ_io_table_regional")) {
     dibble::ones(data)
-  } else if (inherits(data, "io_table_multiregional")) {
+  } else if (inherits(data, "econ_io_table_multiregional")) {
     region <- io_region(data)
 
     outs <- vctrs::vec_init(list(), length(region))
@@ -85,7 +85,9 @@ io_sum_region <- function(data, axis) {
       )
     }
 
-    class(out)[class(out) == "io_table_multiregional"] <- "io_table_regional"
+    class(out)[
+      class(out) == "econ_io_table_multiregional"
+    ] <- "econ_io_table_regional"
     outs[[i]] <- out
   }
   outs

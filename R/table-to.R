@@ -21,7 +21,7 @@ io_table_to_competitive_import <- function(
   rlang::check_string(import_sector_name, allow_na = TRUE)
   rlang::check_number_decimal(import_total_tolerance, min = 0)
 
-  if (inherits(data, "io_table_competitive_import")) {
+  if (inherits(data, "econ_io_table_competitive_import")) {
     return(data)
   }
 
@@ -73,8 +73,8 @@ io_table_to_competitive_import <- function(
     dibble::broadcast(dim_names = c("input", "output")) |>
     tidyr::replace_na(0)
   class(out)[
-    class(out) == "io_table_noncompetitive_import"
-  ] <- "io_table_competitive_import"
+    class(out) == "econ_io_table_noncompetitive_import"
+  ] <- "econ_io_table_competitive_import"
   out
 }
 
@@ -128,7 +128,7 @@ io_table_to_noncompetitive_import <- function(
   rlang::check_number_decimal(import_total_tolerance, min = 0)
   rlang::check_bool(exclude_negative)
 
-  if (inherits(data, "io_table_noncompetitive_import")) {
+  if (inherits(data, "econ_io_table_noncompetitive_import")) {
     return(data)
   }
 
@@ -199,8 +199,8 @@ io_table_to_noncompetitive_import <- function(
     dplyr::rows_update(import) |>
     tidyr::replace_na(0)
   class(out)[
-    class(out) == "io_table_competitive_import"
-  ] <- "io_table_noncompetitive_import"
+    class(out) == "econ_io_table_competitive_import"
+  ] <- "econ_io_table_noncompetitive_import"
   out
 }
 
@@ -222,7 +222,7 @@ io_table_to_blocks <- function(data) {
       io_sector_type(.data$output) == "export"
     )
 
-  if (inherits(data, "io_table_competitive_import")) {
+  if (inherits(data, "econ_io_table_competitive_import")) {
     import <- data |>
       dplyr::filter(
         io_sector_type(.data$input) == "industry",
@@ -235,7 +235,7 @@ io_table_to_blocks <- function(data) {
       export = export,
       import = import
     )
-  } else if (inherits(data, "io_table_noncompetitive_import")) {
+  } else if (inherits(data, "econ_io_table_noncompetitive_import")) {
     import <- data |>
       dplyr::filter(
         io_sector_type(.data$input) == "import",
@@ -270,7 +270,7 @@ io_table_to_regional <- function(
   rlang::check_string(export_sector_name, allow_na = TRUE)
   rlang::check_string(import_sector_name, allow_na = TRUE)
 
-  if (!inherits(data, "io_table_multiregional")) {
+  if (!inherits(data, "econ_io_table_multiregional")) {
     cli::cli_abort(
       "{.arg data} must be a multi-regional input-output table created with {.fn io_table_multiregional}."
     )
@@ -284,7 +284,7 @@ io_table_to_regional <- function(
     dibble::broadcast(dim_names = c("input", "output"))
   same_region_regional_demand <- io_same_region(regional_demand)
 
-  if (inherits(data, "io_table_competitive_import")) {
+  if (inherits(data, "econ_io_table_competitive_import")) {
     regional_demand_regional <- io_sum_region(regional_demand, axis = "output")
     import_sector <- io_output_sector(
       "import",
@@ -305,7 +305,7 @@ io_table_to_regional <- function(
         dibble::broadcast(x, dim_names = dim_names) |>
           dibble::broadcast(dim_names = c("input", "output"))
       })
-  } else if (inherits(data, "io_table_noncompetitive_import")) {
+  } else if (inherits(data, "econ_io_table_noncompetitive_import")) {
     regional_demand_regional <- io_sum_region(
       regional_demand * same_region_regional_demand,
       axis = "output"
@@ -334,7 +334,7 @@ io_table_to_regional <- function(
   export_sector <- io_output_sector(
     "export",
     export_sector_name,
-    import_type = if (inherits(data, "io_table_competitive_import")) {
+    import_type = if (inherits(data, "econ_io_table_competitive_import")) {
       "competitive_import"
     } else {
       "noncompetitive_import"
@@ -362,9 +362,9 @@ io_table_to_regional <- function(
   export_regional <- io_sum_region(export, axis = "input")
 
   import <- blocks$import
-  if (inherits(data, "io_table_competitive_import")) {
+  if (inherits(data, "econ_io_table_competitive_import")) {
     import_regional <- io_sum_region(import, axis = "input")
-  } else if (inherits(data, "io_table_noncompetitive_import")) {
+  } else if (inherits(data, "econ_io_table_noncompetitive_import")) {
     import_regional <- io_sum_region(import, axis = "output")
   }
 
@@ -403,10 +403,10 @@ io_check_import_totals <- function(
   import_total_tolerance = .Machine$double.eps^0.5,
   call = rlang::caller_env()
 ) {
-  if (inherits(data, "io_table_noncompetitive_import")) {
+  if (inherits(data, "econ_io_table_noncompetitive_import")) {
     axis <- "input"
     sign_data_import_total_expected <- 1
-  } else if (inherits(data, "io_table_competitive_import")) {
+  } else if (inherits(data, "econ_io_table_competitive_import")) {
     axis <- "output"
     sign_data_import_total_expected <- -1
   }

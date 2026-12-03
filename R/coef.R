@@ -152,14 +152,14 @@ io_open_economy <- function(
   arg = rlang::caller_arg(open_economy),
   call = rlang::caller_env()
 ) {
-  if (inherits(data, "io_table_noncompetitive_import")) {
+  if (inherits(data, "econ_io_table_noncompetitive_import")) {
     if (!is.null(open_economy)) {
       cli::cli_abort(
         "{.code open_economy = NULL} is required for {.cls {class(data)}}.",
         call = call
       )
     }
-  } else if (inherits(data, "io_table_competitive_import")) {
+  } else if (inherits(data, "econ_io_table_competitive_import")) {
     if (is.null(open_economy)) {
       open_economy <- FALSE
       cli::cli_inform(
@@ -224,7 +224,7 @@ io_import_coef <- function(
   axis <- rlang::arg_match(axis, c("input", "output"))
   rlang::check_bool(exclude_negative)
 
-  if (inherits(data, "io_table_noncompetitive_import")) {
+  if (inherits(data, "econ_io_table_noncompetitive_import")) {
     if (axis == "input") {
       data |>
         dplyr::filter(io_sector_type(.data$input) == "industry") |>
@@ -241,7 +241,7 @@ io_import_coef <- function(
 
       safe_divide(import, total_regional_demand)
     }
-  } else if (inherits(data, "io_table_competitive_import")) {
+  } else if (inherits(data, "econ_io_table_competitive_import")) {
     if (axis == "input") {
       balance <- io_commodity_balance(data, exclude_negative = exclude_negative)
       safe_divide(balance$total_import, balance$total_regional_demand)

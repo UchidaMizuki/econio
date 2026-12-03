@@ -1,6 +1,7 @@
 # econio (development version)
 
 * Added a `NEWS.md` file to track changes to the package.
+* Subclasses of `econ_io_table` are renamed to share the `econ_` prefix: `io_table_regional`, `io_table_multiregional`, `io_table_competitive_import` and `io_table_noncompetitive_import` are now `econ_io_table_regional`, `econ_io_table_multiregional`, `econ_io_table_competitive_import` and `econ_io_table_noncompetitive_import`. Code that checks these classes with `inherits()` must be updated.
 * `io_check_axes()` is now called by `io_leontief_inverse()` and `io_ghosh_inverse()` to validate that input and output industry axes match before matrix inversion, preventing errors from mismatched tables.
 * `io_check_axes()`, `io_check_totals()`, `io_table_to_competitive_import()`, and `io_table_to_noncompetitive_import()` now label mismatched sectors of multi-regional tables with their region (e.g. `region_1/industry_1`) in error messages.
 * `io_check_totals()` no longer skips every total when one of them is missing (`NA`), and `io_table_to_noncompetitive_import()` now rejects a `data_import` whose totals aren't finite, e.g. `NaN` from dividing by zero, instead of silently replacing them with 0.

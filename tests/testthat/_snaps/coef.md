@@ -12,7 +12,7 @@
       io_input_coef(iotable_noncomp, open_economy = TRUE)
     Condition
       Error in `io_input_coef()`:
-      ! `open_economy = NULL` is required for <io_table_noncompetitive_import/io_table_regional/econ_io_table/ddf_col>.
+      ! `open_economy = NULL` is required for <econ_io_table_noncompetitive_import/econ_io_table_regional/econ_io_table/ddf_col>.
 
 ---
 
@@ -20,7 +20,7 @@
       io_output_coef(iotable_noncomp, open_economy = FALSE)
     Condition
       Error in `io_output_coef()`:
-      ! `open_economy = NULL` is required for <io_table_noncompetitive_import/io_table_regional/econ_io_table/ddf_col>.
+      ! `open_economy = NULL` is required for <econ_io_table_noncompetitive_import/econ_io_table_regional/econ_io_table/ddf_col>.
 
 ---
 

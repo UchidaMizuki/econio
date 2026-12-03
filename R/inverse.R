@@ -94,7 +94,7 @@ io_induced_production <- function(data, open_economy = NULL) {
   final_demand <- io_total_output(data, output_sector_type = "final_demand")
   export <- io_total_output(data, output_sector_type = "export")
 
-  if (inherits(data, "io_table_competitive_import") && open_economy) {
+  if (inherits(data, "econ_io_table_competitive_import") && open_economy) {
     final_demand_same_region <- io_total_output(
       data,
       output_sector_type = "final_demand",
@@ -104,7 +104,7 @@ io_induced_production <- function(data, open_economy = NULL) {
       io_import_coef(data) * final_demand_same_region
   }
 
-  if (inherits(data, "io_table_competitive_import") && !open_economy) {
+  if (inherits(data, "econ_io_table_competitive_import") && !open_economy) {
     import <- -io_total_output(data, output_sector_type = "import")
     dibble::dibble(
       final_demand = leontief_inverse %*% final_demand,
@@ -120,7 +120,7 @@ io_induced_production <- function(data, open_economy = NULL) {
 }
 
 io_self_sufficiency_rate <- function(data, summary = FALSE) {
-  if (!inherits(data, "io_table_competitive_import")) {
+  if (!inherits(data, "econ_io_table_competitive_import")) {
     cli::cli_abort(
       "{.fn io_self_sufficiency_rate} is not implemented for {.cls {class(data)}}."
     )
