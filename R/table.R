@@ -79,8 +79,8 @@ io_table_regional <- function(
   new_io_table(
     data,
     class = c(
-      paste0("io_table_", import_type),
-      "io_table_regional"
+      paste0("econ_io_table_", import_type),
+      "econ_io_table_regional"
     )
   )
 }
@@ -163,8 +163,8 @@ io_table_multiregional <- function(
   new_io_table(
     data,
     class = c(
-      paste0("io_table_", import_type),
-      "io_table_multiregional"
+      paste0("econ_io_table_", import_type),
+      "econ_io_table_multiregional"
     )
   )
 }
@@ -413,7 +413,7 @@ io_inter_industry <- function(data) {
 }
 
 #' @export
-tbl_format_setup.io_table_multiregional <- function(x, ...) {
+tbl_format_setup.econ_io_table_multiregional <- function(x, ...) {
   setup <- NextMethod()
 
   dim_names <- dimnames(x)
@@ -457,7 +457,7 @@ tbl_format_setup.io_table_multiregional <- function(x, ...) {
 }
 
 #' @export
-tbl_format_setup.io_table_regional <- function(x, ...) {
+tbl_format_setup.econ_io_table_regional <- function(x, ...) {
   setup <- NextMethod()
 
   dim_names <- dimnames(x)
@@ -491,7 +491,7 @@ tbl_format_setup.io_table_regional <- function(x, ...) {
 }
 
 #' @export
-tbl_format_setup.io_table_noncompetitive_import <- function(x, ...) {
+tbl_format_setup.econ_io_table_noncompetitive_import <- function(x, ...) {
   setup <- NextMethod()
 
   tbl_sum <- c(setup$tbl_sum, "Import type" = "noncompetitive")
@@ -501,7 +501,7 @@ tbl_format_setup.io_table_noncompetitive_import <- function(x, ...) {
 }
 
 #' @export
-tbl_format_setup.io_table_competitive_import <- function(x, ...) {
+tbl_format_setup.econ_io_table_competitive_import <- function(x, ...) {
   setup <- NextMethod()
 
   tbl_sum <- c(setup$tbl_sum, "Import type" = "competitive")

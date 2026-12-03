@@ -133,7 +133,7 @@ test_that("io_reclass() aggregates regions", {
       output_region_data = region_data
     )
 
-    expect_s3_class(iotable_aggregated, "io_table_multiregional")
+    expect_s3_class(iotable_aggregated, "econ_io_table_multiregional")
     expect_equal(
       vctrs::vec_unique(dimnames(iotable_aggregated)$input$region),
       c("region_1", "rest")
@@ -198,4 +198,3 @@ test_that("io_reclass() validates its scalar arguments", {
   expect_snapshot(io_reclass(iotable, check_axes = "yes"), error = TRUE)
   expect_snapshot(io_reclass(iotable, from_col = 1), error = TRUE)
 })
-

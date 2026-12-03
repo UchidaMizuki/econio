@@ -12,7 +12,7 @@
       io_self_sufficiency_rate(read_iotable_dummy(name))
     Condition
       Error in `io_self_sufficiency_rate()`:
-      ! `io_self_sufficiency_rate()` is not implemented for <io_table_noncompetitive_import/io_table_regional/econ_io_table/ddf_col>.
+      ! `io_self_sufficiency_rate()` is not implemented for <econ_io_table_noncompetitive_import/econ_io_table_regional/econ_io_table/ddf_col>.
 
 ---
 
@@ -20,5 +20,5 @@
       io_self_sufficiency_rate(read_iotable_dummy(name))
     Condition
       Error in `io_self_sufficiency_rate()`:
-      ! `io_self_sufficiency_rate()` is not implemented for <io_table_noncompetitive_import/io_table_multiregional/econ_io_table/ddf_col>.
+      ! `io_self_sufficiency_rate()` is not implemented for <econ_io_table_noncompetitive_import/econ_io_table_multiregional/econ_io_table/ddf_col>.
 

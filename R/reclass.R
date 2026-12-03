@@ -64,7 +64,7 @@ io_reclass <- function(
     unmatched = unmatched
   )
 
-  if (inherits(data, "io_table_regional")) {
+  if (inherits(data, "econ_io_table_regional")) {
     input_data <- input_sector_data |>
       dplyr::rename_with(\(x) paste(x, "input_sector", sep = "_"), !"weight") |>
       dibble::dibble_by(
@@ -86,7 +86,7 @@ io_reclass <- function(
       ) |>
       purrr::chuck("weight") |>
       tidyr::replace_na(0)
-  } else if (inherits(data, "io_table_multiregional")) {
+  } else if (inherits(data, "econ_io_table_multiregional")) {
     input_region_data <- io_reclass_axis_data(
       axis_data = input_region_data,
       dim_name = dim_name_input,

@@ -1,7 +1,7 @@
 io_tidy_skyline <- function(x, ...) {
   rlang::check_dots_empty()
 
-  if (!inherits(x, "io_table_competitive_import")) {
+  if (!inherits(x, "econ_io_table_competitive_import")) {
     cli::cli_abort(
       "{.fn io_tidy_skyline} is not implemented for {.cls {class(x)}}."
     )
