@@ -295,14 +295,14 @@ io_table_to_regional <- function(
       regional_demand * !same_region_regional_demand,
       axis = "output"
     ) |>
-      purrr::map(\(x) {
-        x <- -dibble::apply(x, "input", sum)
+      purrr::map(\(inflow) {
+        inflow <- -dibble::apply(inflow, "input", sum)
 
         dim_names <- list(
-          input = dimnames(x)$input,
+          input = dimnames(inflow)$input,
           output = tibble::tibble(sector = import_sector)
         )
-        dibble::broadcast(x, dim_names = dim_names) |>
+        dibble::broadcast(inflow, dim_names = dim_names) |>
           dibble::broadcast(dim_names = c("input", "output"))
       })
   } else if (inherits(data, "econ_io_table_noncompetitive_import")) {
@@ -319,14 +319,14 @@ io_table_to_regional <- function(
       regional_demand * !same_region_regional_demand,
       axis = "output"
     ) |>
-      purrr::map(\(x) {
-        x <- dibble::apply(x, "output", sum)
+      purrr::map(\(inflow) {
+        inflow <- dibble::apply(inflow, "output", sum)
 
         dim_names <- list(
           input = tibble::tibble(sector = import_sector),
-          output = dimnames(x)$output
+          output = dimnames(inflow)$output
         )
-        dibble::broadcast(x, dim_names = dim_names) |>
+        dibble::broadcast(inflow, dim_names = dim_names) |>
           dibble::broadcast(dim_names = c("input", "output"))
       })
   }
@@ -344,14 +344,14 @@ io_table_to_regional <- function(
     regional_demand * !same_region_regional_demand,
     axis = "input"
   ) |>
-    purrr::map(\(x) {
-      x <- dibble::apply(x, "input", sum)
+    purrr::map(\(outflow) {
+      outflow <- dibble::apply(outflow, "input", sum)
 
       dim_names <- list(
-        input = dimnames(x)$input,
+        input = dimnames(outflow)$input,
         output = tibble::tibble(sector = export_sector)
       )
-      dibble::broadcast(x, dim_names = dim_names) |>
+      dibble::broadcast(outflow, dim_names = dim_names) |>
         dibble::broadcast(dim_names = c("input", "output"))
     })
 

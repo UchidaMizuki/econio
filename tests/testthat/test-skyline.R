@@ -62,7 +62,8 @@ test_that("skyline autoplot and autolayer return ggplot objects", {
     geom = "segment"
   )
   expect_type(layer_segment, "list")
-  expect_true(all(purrr::map_lgl(layer_segment, \(x) inherits(x, "Layer"))))
+  is_layer <- purrr::map_lgl(layer_segment, \(layer) inherits(layer, "Layer"))
+  expect_all_true(is_layer)
 })
 
 test_that("skyline is not defined for noncompetitive import tables", {
