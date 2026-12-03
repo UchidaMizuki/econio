@@ -271,7 +271,7 @@ test_that("io_trophic with paths = \"all\" leaves other levels unchanged when me
   expect_equal(level[[2]], level[[3]])
 
   merge <- rbind(c(1, 0, 0, 0), c(0, 1, 1, 0), c(0, 0, 0, 1))
-  aggregate <- \(network_matrix) merge %*% network_matrix %*% t(merge)
+  aggregate <- \(x) merge %*% x %*% t(merge)
   weight_merged <- aggregate(network$weight)
   path_length_merged <- aggregate(network$weight * network$path_length) /
     weight_merged

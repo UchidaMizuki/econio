@@ -38,9 +38,7 @@ io_tidy_skyline <- function(x, ...) {
       names_to = c(".value", "rate_type"),
       names_pattern = "^(rate|ymin|ymax|yend)_(.*)",
       names_transform = list(
-        rate_type = function(rate_type) {
-          factor(rate_type, c("import_rate", "self_sufficiency_rate"))
-        }
+        rate_type = \(x) factor(x, c("import_rate", "self_sufficiency_rate"))
       )
     )
 }
