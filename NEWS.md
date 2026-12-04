@@ -1,4 +1,4 @@
-# econio (development version)
+# econio 0.2.0
 
 * Added a `NEWS.md` file to track changes to the package.
 * Subclasses of `econ_io_table` are renamed to share the `econ_` prefix: `io_table_regional`, `io_table_multiregional`, `io_table_competitive_import` and `io_table_noncompetitive_import` are now `econ_io_table_regional`, `econ_io_table_multiregional`, `econ_io_table_competitive_import` and `econ_io_table_noncompetitive_import`. Code that checks these classes with `inherits()` must be updated.
