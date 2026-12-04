@@ -1,7 +1,7 @@
 Package: econio
 Type: Package
 Title: Input-Output Analysis
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: 
     person("Mizuki", "Uchida", , "dev@uchidamizuki.com", role = c("aut", "cre"))
 Description: Provides a set of functions for input-output analysis.
