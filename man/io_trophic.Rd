@@ -6,9 +6,17 @@
 \alias{io_trophic_incoherence}
 \title{Trophic levels and trophic incoherence}
 \usage{
-io_trophic_level(data, paths = c("direct", "all"))
+io_trophic_level(
+  data,
+  paths = c("direct", "all"),
+  path_ends = c("none", "input", "output", "both")
+)
 
-io_trophic_incoherence(data, paths = c("direct", "all"))
+io_trophic_incoherence(
+  data,
+  paths = c("direct", "all"),
+  path_ends = c("none", "input", "output", "both")
+)
 }
 \arguments{
 \item{data}{An \code{econ_io_table} object.}
@@ -17,6 +25,11 @@ io_trophic_incoherence(data, paths = c("direct", "all"))
 domestic intermediate transactions, each targeting a level difference of 1.
 \code{"all"} (experimental) uses all direct and indirect transactions, each
 targeting its average propagation length.}
+
+\item{path_ends}{A scalar character. \code{"none"} (the default) uses all paths.
+\code{"input"}, \code{"output"} and \code{"both"} (experimental) restrict the network to
+the paths that start from value added and imports, end at final demand and
+exports, or both; see the "Path ends" section.}
 }
 \value{
 \itemize{
@@ -103,11 +116,29 @@ than 1, which holds when every industry has positive value added plus
 imports. Otherwise, the functions abort.
 }
 
+\section{Path ends}{
+
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+
+\code{path_ends} restricts the network to the paths that start from value added
+and imports, end at final demand and exports, or both. Under the
+proportionality assumption, this multiplies the weights by the shares of
+value added plus imports \code{v} in total input and of final demand plus exports
+\code{f} in total output, \eqn{\mathrm{diag}(v / x) \, W \, \mathrm{diag}(f /
+x)}, where the share of an unrestricted end is 1. The target level
+differences are unchanged. The imbalances then no longer equal \code{f - v}, as
+value added and final demand only enter through the weights.
+
+The functions abort if \code{v} or \code{f} is negative at a restricted end, e.g.
+with a large decrease in inventories, since the weights would be negative.
+}
+
 \examples{
 \dontrun{
 io_trophic_level(iotable)
 io_trophic_incoherence(iotable)
 io_trophic_level(iotable, paths = "all")
+io_trophic_level(iotable, path_ends = "both")
 }
 
 }

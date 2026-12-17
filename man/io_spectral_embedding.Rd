@@ -8,7 +8,8 @@ io_spectral_embedding(
   data,
   dims = 1,
   normalized = TRUE,
-  paths = c("direct", "all")
+  paths = c("direct", "all"),
+  path_ends = c("none", "input", "output", "both")
 )
 }
 \arguments{
@@ -26,6 +27,11 @@ industry. If \code{FALSE}, use the unnormalized Laplacian.}
 direct domestic intermediate transactions. \code{"all"} (experimental) weights it
 by all direct and indirect transactions, \eqn{(L - I) \mathrm{diag}(x)};
 see the "Direct and indirect paths" section of \code{\link[=io_trophic_level]{io_trophic_level()}}.}
+
+\item{path_ends}{A scalar character. \code{"none"} (the default) uses all paths.
+\code{"input"}, \code{"output"} and \code{"both"} (experimental) restrict the network to
+the paths that start from value added and imports, end at final demand and
+exports, or both; see the "Path ends" section of \code{\link[=io_trophic_level]{io_trophic_level()}}.}
 }
 \value{
 A \code{dibble}. With \code{dims = 1}, one value per industry. With

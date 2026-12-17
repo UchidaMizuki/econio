@@ -57,6 +57,10 @@
 #' direct domestic intermediate transactions. `"all"` (experimental) weights it
 #' by all direct and indirect transactions, \eqn{(L - I) \mathrm{diag}(x)};
 #' see the "Direct and indirect paths" section of [io_trophic_level()].
+#' @param path_ends A scalar character. `"none"` (the default) uses all paths.
+#' `"input"`, `"output"` and `"both"` (experimental) restrict the network to
+#' the paths that start from value added and imports, end at final demand and
+#' exports, or both; see the "Path ends" section of [io_trophic_level()].
 #'
 #' @return A `dibble`. With `dims = 1`, one value per industry. With
 #' `dims > 1`, an `industry` by `component` array.
@@ -82,11 +86,12 @@ io_spectral_embedding <- function(
   data,
   dims = 1,
   normalized = TRUE,
-  paths = c("direct", "all")
+  paths = c("direct", "all"),
+  path_ends = c("none", "input", "output", "both")
 ) {
   rlang::check_bool(normalized)
 
-  network <- io_network(data, paths)
+  network <- io_network(data, paths, path_ends)
 
   # With `normalized = TRUE`, solve the generalized problem
   # `Λ h = λ diag(u) h` via the symmetric matrix

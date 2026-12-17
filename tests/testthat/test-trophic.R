@@ -339,20 +339,36 @@ test_that("io_trophic with paths = \"all\" agrees with numerically minimizing th
 test_that("io_trophic_incoherence satisfies 1 - F_0 = sum(W tau dh) / sum(W tau^2)", {
   iotable <- read_iotable_dummy("multiregional_competitive_import")
   for (paths in c("direct", "all")) {
-    network <- io_network(iotable, paths = paths)
-    level <- io_trophic(network)$level
-    level_diff <- outer(level, level, \(from, to) to - from)
-    length_weight <- network$weight * network$path_length
+    for (path_ends in c("none", "both")) {
+      network <- io_network(iotable, paths = paths, path_ends = path_ends)
+      level <- io_trophic(network)$level
+      level_diff <- outer(level, level, \(from, to) to - from)
+      length_weight <- network$weight * network$path_length
 
-    expect_equal(
-      1 - io_trophic_incoherence(iotable, paths = paths),
-      sum(length_weight * level_diff) /
-        sum(length_weight * network$path_length)
-    )
+      expect_equal(
+        1 -
+          io_trophic_incoherence(iotable, paths = paths, path_ends = path_ends),
+        sum(length_weight * level_diff) /
+          sum(length_weight * network$path_length)
+      )
+    }
   }
+})
+
+test_that("io_trophic_level uses the network restricted to path ends", {
+  iotable <- read_iotable_dummy("regional_noncompetitive_import")
+  expect_equal(
+    as.vector(as.matrix(io_trophic_level(iotable, path_ends = "both"))),
+    io_trophic(io_network(iotable, path_ends = "both"))$level
+  )
 })
 
 test_that("io_trophic_level validates paths", {
   iotable <- read_iotable_dummy("regional_noncompetitive_import")
   expect_snapshot(io_trophic_level(iotable, paths = "indirect"), error = TRUE)
+})
+
+test_that("io_trophic_level validates path_ends", {
+  iotable <- read_iotable_dummy("regional_noncompetitive_import")
+  expect_snapshot(io_trophic_level(iotable, path_ends = "start"), error = TRUE)
 })
