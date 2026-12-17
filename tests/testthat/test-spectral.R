@@ -226,6 +226,15 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
   }
 })
 
+test_that("io_spectral_embedding uses the network restricted to path ends", {
+  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
+  total_weight <- io_network(iotable, path_ends = "both")$total_weight
+
+  h <- as.numeric(as.matrix(io_spectral_embedding(iotable, path_ends = "both")))
+  expect_equal(sum(total_weight * h), 0)
+  expect_equal(sum(total_weight * h^2), 1)
+})
+
 test_that("io_spectral_embedding with paths = \"all\" uses the all-path Laplacian", {
   iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
   network <- io_network(iotable, paths = "all")

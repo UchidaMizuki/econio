@@ -77,11 +77,30 @@
 #' than 1, which holds when every industry has positive value added plus
 #' imports. Otherwise, the functions abort.
 #'
+#' @section Path ends:
+#' `r lifecycle::badge("experimental")`
+#'
+#' `path_ends` restricts the network to the paths that start from value added
+#' and imports, end at final demand and exports, or both. Under the
+#' proportionality assumption, this multiplies the weights by the shares of
+#' value added plus imports `v` in total input and of final demand plus exports
+#' `f` in total output, \eqn{\mathrm{diag}(v / x) \, W \, \mathrm{diag}(f /
+#' x)}, where the share of an unrestricted end is 1. The target level
+#' differences are unchanged. The imbalances then no longer equal `f - v`, as
+#' value added and final demand only enter through the weights.
+#'
+#' The functions abort if `v` or `f` is negative at a restricted end, e.g.
+#' with a large decrease in inventories, since the weights would be negative.
+#'
 #' @param data An `econ_io_table` object.
 #' @param paths A scalar character. `"direct"` (the default) uses the direct
 #' domestic intermediate transactions, each targeting a level difference of 1.
 #' `"all"` (experimental) uses all direct and indirect transactions, each
 #' targeting its average propagation length.
+#' @param path_ends A scalar character. `"none"` (the default) uses all paths.
+#' `"input"`, `"output"` and `"both"` (experimental) restrict the network to
+#' the paths that start from value added and imports, end at final demand and
+#' exports, or both; see the "Path ends" section.
 #'
 #' @return
 #' * `io_trophic_level()`: a `dibble` with one trophic level per industry.
@@ -104,6 +123,7 @@
 #' io_trophic_level(iotable)
 #' io_trophic_incoherence(iotable)
 #' io_trophic_level(iotable, paths = "all")
+#' io_trophic_level(iotable, path_ends = "both")
 #' }
 #'
 #' @name io_trophic
@@ -111,15 +131,23 @@ NULL
 
 #' @rdname io_trophic
 #' @export
-io_trophic_level <- function(data, paths = c("direct", "all")) {
-  trophic <- io_trophic(io_network(data, paths))
+io_trophic_level <- function(
+  data,
+  paths = c("direct", "all"),
+  path_ends = c("none", "input", "output", "both")
+) {
+  trophic <- io_trophic(io_network(data, paths, path_ends))
   dibble::dibble(trophic$level, .dim_names = list(industry = trophic$dim_name))
 }
 
 #' @rdname io_trophic
 #' @export
-io_trophic_incoherence <- function(data, paths = c("direct", "all")) {
-  network <- io_network(data, paths)
+io_trophic_incoherence <- function(
+  data,
+  paths = c("direct", "all"),
+  path_ends = c("none", "input", "output", "both")
+) {
+  network <- io_network(data, paths, path_ends)
   level <- io_trophic(network)$level
   level_diff <- outer(level, level, \(from, to) to - from)
   sum(network$weight * (level_diff - network$path_length)^2) /
