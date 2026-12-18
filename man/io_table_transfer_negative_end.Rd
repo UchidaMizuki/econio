@@ -4,13 +4,16 @@
 \alias{io_table_transfer_negative_end}
 \title{Transfer negative path-end totals to the opposite end}
 \usage{
-io_table_transfer_negative_end(data, sector_name = "negative_end")
+io_table_transfer_negative_end(
+  data,
+  transfer_sector_name = "transferred_negative"
+)
 }
 \arguments{
 \item{data}{A noncompetitive import type input-output table.}
 
-\item{sector_name}{A scalar character. The name of the new value added and
-final demand sectors. By default, \code{"negative_end"}.}
+\item{transfer_sector_name}{A name for the new value added and final demand
+sectors that receive the transfers. By default, \code{"transferred_negative"}.}
 }
 \value{
 An input-output table with nonnegative totals of value added plus
@@ -23,20 +26,21 @@ network, value added plus imports (\code{v}) and final demand plus exports (\cod
 to the transfer method, as \code{\link[=io_table_transfer_byproduct]{io_table_transfer_byproduct()}} does for
 inter-industry transactions. Seen from outside the industries, a negative
 input from outside is an output to outside and vice versa, so for each
-industry \code{i}, \code{delta_i = max(-v_i, 0) + max(-f_i, 0)} is added to both its
-input from outside and its output to outside:
+industry \code{i}, the amount \code{t_i = max(-v_i, 0) + max(-f_i, 0)} is added to
+both its input from outside and its output to outside:
 \itemize{
 \item \code{v_i} becomes \code{max(v_i, 0) + max(-f_i, 0)},
 \item \code{f_i} becomes \code{max(f_i, 0) + max(-v_i, 0)}, and
-\item total input and output become \code{x_i + delta_i}.
+\item total input and output become \code{x_i + t_i}.
 }
 }
 \details{
 A decrease in inventories larger than the rest of final demand and exports
 thus becomes an input from outside, the start of paths rather than a
-negative end. Since end sectors have no reverse-direction cells, \code{delta} is
+negative end. Since end sectors have no reverse-direction cells, \code{t} is
 added to a new value added sector and a new final demand sector, both named
-\code{sector_name} (one of each per region in multiregional tables); the other
+\code{transfer_sector_name} (one of each per region in multiregional tables); the
+other
 transactions are left unchanged. The totals are transferred rather than
 each negative transaction, so that the result doesn't depend on how the end
 sectors are classified.

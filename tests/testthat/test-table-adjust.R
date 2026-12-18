@@ -47,11 +47,11 @@ test_that("io_table_transfer_negative_end() transfers negative totals to the opp
     iotable <- get_iotable_weight(weight, c(10, 6))
     v <- as.vector(io_total_input(iotable) - colSums(weight))
     f <- as.vector(io_total_output(iotable) - rowSums(weight))
-    delta <- pmax(-v, 0) + pmax(-f, 0)
+    transfer <- pmax(-v, 0) + pmax(-f, 0)
 
     actual <- io_table_transfer_negative_end(iotable)
-    expect_equal(as.vector(io_total_input(actual)), c(10, 6) + delta)
-    expect_equal(as.vector(io_total_output(actual)), c(10, 6) + delta)
+    expect_equal(as.vector(io_total_input(actual)), c(10, 6) + transfer)
+    expect_equal(as.vector(io_total_output(actual)), c(10, 6) + transfer)
     expect_equal(
       as.vector(io_total_input(
         actual,
@@ -78,7 +78,10 @@ test_that("io_table_transfer_negative_end() adds end sectors within each region"
   )[[1]]
   iotable[1, final_demand] <- -1000
 
-  actual <- io_table_transfer_negative_end(iotable, sector_name = "end")
+  actual <- io_table_transfer_negative_end(
+    iotable,
+    transfer_sector_name = "end"
+  )
   is_end <- io_sector_name(dimnames(actual)$input$sector) == "end"
   expect_equal(dimnames(actual)$input$region[is_end], io_region(iotable))
   end <- as.matrix(actual)[is_end, ]

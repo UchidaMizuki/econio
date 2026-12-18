@@ -46,19 +46,20 @@ io_table_transfer_byproduct <- function(data) {
 #' to the transfer method, as [io_table_transfer_byproduct()] does for
 #' inter-industry transactions. Seen from outside the industries, a negative
 #' input from outside is an output to outside and vice versa, so for each
-#' industry `i`, `delta_i = max(-v_i, 0) + max(-f_i, 0)` is added to both its
-#' input from outside and its output to outside:
+#' industry `i`, the amount `t_i = max(-v_i, 0) + max(-f_i, 0)` is added to
+#' both its input from outside and its output to outside:
 #'
 #' * `v_i` becomes `max(v_i, 0) + max(-f_i, 0)`,
 #' * `f_i` becomes `max(f_i, 0) + max(-v_i, 0)`, and
-#' * total input and output become `x_i + delta_i`.
+#' * total input and output become `x_i + t_i`.
 #'
 #' @details
 #' A decrease in inventories larger than the rest of final demand and exports
 #' thus becomes an input from outside, the start of paths rather than a
-#' negative end. Since end sectors have no reverse-direction cells, `delta` is
+#' negative end. Since end sectors have no reverse-direction cells, `t` is
 #' added to a new value added sector and a new final demand sector, both named
-#' `sector_name` (one of each per region in multiregional tables); the other
+#' `transfer_sector_name` (one of each per region in multiregional tables); the
+#' other
 #' transactions are left unchanged. The totals are transferred rather than
 #' each negative transaction, so that the result doesn't depend on how the end
 #' sectors are classified.
@@ -71,16 +72,19 @@ io_table_transfer_byproduct <- function(data) {
 #' and output but not `v` or `f`, so the two transfers don't affect each other.
 #'
 #' @param data A noncompetitive import type input-output table.
-#' @param sector_name A scalar character. The name of the new value added and
-#'   final demand sectors. By default, `"negative_end"`.
+#' @param transfer_sector_name A name for the new value added and final demand
+#' sectors that receive the transfers. By default, `"transferred_negative"`.
 #'
 #' @return An input-output table with nonnegative totals of value added plus
 #' imports and of final demand plus exports. `data` is returned unchanged if
 #' these totals are already nonnegative.
 #'
 #' @export
-io_table_transfer_negative_end <- function(data, sector_name = "negative_end") {
-  rlang::check_string(sector_name)
+io_table_transfer_negative_end <- function(
+  data,
+  transfer_sector_name = "transferred_negative"
+) {
+  rlang::check_string(transfer_sector_name)
   if (!inherits(data, "econ_io_table_noncompetitive_import")) {
     cli::cli_abort(
       c(
@@ -100,31 +104,38 @@ io_table_transfer_negative_end <- function(data, sector_name = "negative_end") {
     data,
     output_sector_type = c("final_demand", "export")
   )
-  # `delta` by industry on the output and input axes.
-  input_delta <- dibble::pmax(-input_end, 0) + pmax(-as.vector(output_end), 0)
-  output_delta <- dibble::pmax(-output_end, 0) + pmax(-as.vector(input_end), 0)
-  if (all(as.vector(input_delta) == 0)) {
+  # The transferred amount by industry on the output axis.
+  transfer <- dibble::pmax(-input_end, 0) + pmax(-as.vector(output_end), 0)
+  if (all(as.vector(transfer) == 0)) {
     return(data)
   }
 
   industry <- dimnames(input_end)$output
-  input_delta <- io_end_delta(
-    input_delta,
+  input_transfer <- io_end_transfer(
+    transfer,
     list(
       input = io_end_sector(
         industry,
-        io_input_sector("value_added", sector_name, "noncompetitive_import")
+        io_input_sector(
+          "value_added",
+          transfer_sector_name,
+          "noncompetitive_import"
+        )
       ),
       output = industry
     )
   )
-  output_delta <- io_end_delta(
-    output_delta,
+  output_transfer <- io_end_transfer(
+    dplyr::rename(transfer, input = "output"),
     list(
       input = industry,
       output = io_end_sector(
         industry,
-        io_output_sector("final_demand", sector_name, "noncompetitive_import")
+        io_output_sector(
+          "final_demand",
+          transfer_sector_name,
+          "noncompetitive_import"
+        )
       )
     )
   )
@@ -132,20 +143,20 @@ io_table_transfer_negative_end <- function(data, sector_name = "negative_end") {
   dim_names <- dimnames(data)
   dim_names$input <- vctrs::vec_rbind(
     dim_names$input,
-    dimnames(input_delta)$input
+    dimnames(input_transfer)$input
   )
   dim_names$output <- vctrs::vec_rbind(
     dim_names$output |>
       dplyr::filter(io_sector_type(.data$sector) != "export"),
-    dimnames(output_delta)$output,
+    dimnames(output_transfer)$output,
     dim_names$output |>
       dplyr::filter(io_sector_type(.data$sector) == "export")
   )
   data |>
     dibble::broadcast(dim_names = dim_names) |>
     dibble::broadcast(dim_names = c("input", "output")) |>
-    dplyr::rows_update(input_delta) |>
-    dplyr::rows_update(output_delta) |>
+    dplyr::rows_update(input_transfer) |>
+    dplyr::rows_update(output_transfer) |>
     tidyr::replace_na(0)
 }
 
@@ -156,13 +167,13 @@ io_end_sector <- function(industry, sector) {
   vctrs::vec_unique(industry)
 }
 
-# `delta` of each industry, on one axis of `dim_names`, to or from the end
+# `transfer` of each industry, on one axis of `dim_names`, to or from the end
 # sector of its region, on the other.
-io_end_delta <- function(delta, dim_names) {
-  delta <- delta |>
+io_end_transfer <- function(transfer, dim_names) {
+  transfer <- transfer |>
     dibble::broadcast(dim_names = dim_names) |>
     dibble::broadcast(dim_names = c("input", "output"))
-  delta * io_same_region(delta)
+  transfer * io_same_region(transfer)
 }
 
 #' Remove re-exports from an input-output table
