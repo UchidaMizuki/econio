@@ -1,3 +1,12 @@
+# io_table_transfer_negative_end() aborts on competitive import type tables
+
+    Code
+      io_table_transfer_negative_end(iotable)
+    Condition
+      Error in `io_table_transfer_negative_end()`:
+      ! `data` must be a noncompetitive import type input-output table.
+      i Convert it with `io_table_to_noncompetitive_import()` first.
+
 # io_table_remove_reexport() warns and removes up to the exports when the excess exceeds them
 
     Code
