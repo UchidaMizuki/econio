@@ -32,6 +32,66 @@ test_that("io_table_transfer_byproduct() handles negative transactions in both d
   expect_equal(weight[3, 1], 10)
 })
 
+test_that("io_table_transfer_negative_end() returns data unchanged without negative totals", {
+  iotable <- read_iotable_dummy("regional_noncompetitive_import")
+  expect_identical(io_table_transfer_negative_end(iotable), iotable)
+})
+
+test_that("io_table_transfer_negative_end() transfers negative totals to the opposite end", {
+  # For industry 2, (v, f) is (-1, 0), (0, -1) or (-1, -1).
+  for (weight in list(
+    rbind(c(1, 3), c(2, 4)),
+    rbind(c(1, 2), c(3, 4)),
+    rbind(c(1, 3), c(3, 4))
+  )) {
+    iotable <- get_iotable_weight(weight, c(10, 6))
+    v <- as.vector(io_total_input(iotable) - colSums(weight))
+    f <- as.vector(io_total_output(iotable) - rowSums(weight))
+    delta <- pmax(-v, 0) + pmax(-f, 0)
+
+    actual <- io_table_transfer_negative_end(iotable)
+    expect_equal(as.vector(io_total_input(actual)), c(10, 6) + delta)
+    expect_equal(as.vector(io_total_output(actual)), c(10, 6) + delta)
+    expect_equal(
+      as.vector(io_total_input(
+        actual,
+        input_sector_type = c("value_added", "import")
+      )),
+      pmax(v, 0) + pmax(-f, 0)
+    )
+    expect_equal(
+      as.vector(io_total_output(
+        actual,
+        output_sector_type = c("final_demand", "export")
+      )),
+      pmax(f, 0) + pmax(-v, 0)
+    )
+    expect_equal(as.matrix(io_inter_industry(actual)), weight)
+    expect_no_error(io_network(actual, paths = "all", path_ends = "both"))
+  }
+})
+
+test_that("io_table_transfer_negative_end() adds end sectors within each region", {
+  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
+  final_demand <- which(
+    io_sector_type(dimnames(iotable)$output$sector) == "final_demand"
+  )[[1]]
+  iotable[1, final_demand] <- -1000
+
+  actual <- io_table_transfer_negative_end(iotable, sector_name = "end")
+  is_end <- io_sector_name(dimnames(actual)$input$sector) == "end"
+  expect_equal(dimnames(actual)$input$region[is_end], io_region(iotable))
+  end <- as.matrix(actual)[is_end, ]
+  expect_equal(sum(end > 0), 1)
+  expect_gt(end[1, 1], 0)
+  expect_identical(io_table_transfer_negative_end(actual), actual)
+})
+
+test_that("io_table_transfer_negative_end() aborts on competitive import type tables", {
+  iotable <- read_iotable_dummy("regional_competitive_import")
+  expect_snapshot(io_table_transfer_negative_end(iotable), error = TRUE)
+})
+
 test_that("io_table_remove_reexport() removes re-exports from imports and exports", {
   iotable <- get_iotable_reexport()
   actual <- io_table_remove_reexport(iotable)
