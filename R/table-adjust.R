@@ -95,7 +95,7 @@ io_table_transfer_negative_end <- function(
   }
   data <- io_check_axes(data)
 
-  # As in `io_path_end_share()`, by industry on the output and input axes.
+  # As in `io_path_end_share()`, by industry on the output axis.
   input_end <- io_total_input(
     data,
     input_sector_type = c("value_added", "import")
@@ -103,10 +103,10 @@ io_table_transfer_negative_end <- function(
   output_end <- io_total_output(
     data,
     output_sector_type = c("final_demand", "export")
-  )
-  # The transferred amount by industry on the output axis.
-  transfer <- dibble::pmax(-input_end, 0) + pmax(-as.vector(output_end), 0)
-  if (all(as.vector(transfer) == 0)) {
+  ) |>
+    dplyr::rename(output = "input")
+  transfer <- dibble::pmax(-input_end, 0) + dibble::pmax(-output_end, 0)
+  if (all(transfer == 0)) {
     return(data)
   }
 
