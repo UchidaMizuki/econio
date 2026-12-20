@@ -110,35 +110,38 @@ io_table_transfer_negative_end <- function(
     return(data)
   }
 
-  industry <- dimnames(input_end)$output
-  input_transfer <- io_end_transfer(
-    transfer,
-    list(
+  # Each industry and the end sectors of its own region, with the region in
+  # their keys, so that no cells across regions are made.
+  transfer <- tibble::as_tibble(transfer) |>
+    dplyr::rename(industry = "output", transfer = ".")
+  input_transfer <- transfer |>
+    dplyr::transmute(
       input = io_end_sector(
-        industry,
+        .data$industry,
         io_input_sector(
           "value_added",
           transfer_sector_name,
           "noncompetitive_import"
         )
       ),
-      output = industry
-    )
-  )
-  output_transfer <- io_end_transfer(
-    dplyr::rename(transfer, input = "output"),
-    list(
-      input = industry,
+      output = .data$industry,
+      .data$transfer
+    ) |>
+    io_end_transfer()
+  output_transfer <- transfer |>
+    dplyr::transmute(
+      input = .data$industry,
       output = io_end_sector(
-        industry,
+        .data$industry,
         io_output_sector(
           "final_demand",
           transfer_sector_name,
           "noncompetitive_import"
         )
-      )
-    )
-  )
+      ),
+      .data$transfer
+    ) |>
+    io_end_transfer()
 
   dim_names <- dimnames(data)
   dim_names$input <- vctrs::vec_rbind(
@@ -160,20 +163,19 @@ io_table_transfer_negative_end <- function(
     tidyr::replace_na(0)
 }
 
-# The industries `industry` with their sectors replaced by `sector`, i.e. one
-# end sector per region in multiregional tables.
+# The industries `industry` with their sectors replaced by `sector`, i.e. the
+# end sector of the region of each industry.
 io_end_sector <- function(industry, sector) {
   industry$sector <- sector
-  vctrs::vec_unique(industry)
+  industry
 }
 
-# `transfer` of each industry, on one axis of `dim_names`, to or from the end
-# sector of its region, on the other.
-io_end_transfer <- function(transfer, dim_names) {
-  transfer <- transfer |>
-    dibble::broadcast(dim_names = dim_names) |>
-    dibble::broadcast(dim_names = c("input", "output"))
-  transfer * io_same_region(transfer)
+# `transfer` between the `input` and `output` keys of each row, as a dibble.
+# Pairs of keys that aren't in `data`, i.e. across regions, are `NA`.
+io_end_transfer <- function(data) {
+  data |>
+    dibble::dibble_by("input", "output") |>
+    purrr::chuck("transfer")
 }
 
 #' Remove re-exports from an input-output table
