@@ -3,6 +3,7 @@
 
 ## usethis namespace: start
 #' @importFrom broom tidy
+#' @importFrom dibble dibble
 #' @importFrom ggplot2 autolayer
 #' @importFrom ggplot2 autoplot
 #' @importFrom lifecycle badge
