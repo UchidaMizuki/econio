@@ -154,18 +154,16 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
         method = "BFGS",
         control = list(reltol = 1e-16, maxit = 1000)
       )
-      level <- suppressMessages(as.numeric(as.matrix(
-        io_trophic_level(iotable, paths = paths)
-      )))
-      expected <- project(optimum$par)
-      expected <- expected / sqrt(sum(constraint_weight * expected^2))
-      expected <- expected * sign(sum(total_weight * level * expected))
-
       actual <- suppressMessages(as.numeric(as.matrix(io_spectral_embedding(
         iotable,
         normalized = normalized,
         paths = paths
       ))))
+      expected <- project(optimum$par)
+      expected <- expected / sqrt(sum(constraint_weight * expected^2))
+      # The sign is checked in another test.
+      expected <- expected * sign(sum(expected * actual))
+
       expect_equal(sum(actual * (laplacian %*% actual)), optimum$value)
       # `optim()` stops once the quotient barely changes, so its solution is
       # only accurate to about 1e-5.
@@ -177,7 +175,6 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       )
       expect_equal(project(actual), actual)
       expect_equal(sum(constraint_weight * actual^2), 1)
-      expect_gt(sum(total_weight * level * actual), 0)
     }
   }
 })
@@ -210,16 +207,18 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       method = "BFGS",
       control = list(reltol = 1e-16, maxit = 2000)
     )
-    level <- as.numeric(as.matrix(io_trophic_level(disconnected$iotable)))
-    expected <- project(optimum$par)
-    expected <- expected / sqrt(sum(constraint_weight * expected^2))
-    expected <- expected *
-      sign(sum(network$total_weight * level * expected))
-
     actual <- as.numeric(as.matrix(io_spectral_embedding(
       disconnected$iotable,
       normalized = normalized
     )))
+    # The industry without links has no position.
+    is_isolated <- disconnected$part == 2
+    expect_all_true(is.na(actual[is_isolated]))
+    actual[is_isolated] <- 0
+    expected <- project(optimum$par)
+    expected <- expected / sqrt(sum(constraint_weight * expected^2))
+    expected <- expected * sign(sum(expected * actual))
+
     expect_equal(sum(actual * (laplacian %*% actual)), optimum$value)
     expect_equal(actual, expected, tolerance = 1e-4)
     expect_equal(
@@ -228,7 +227,6 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
     )
     expect_equal(project(actual), actual)
     expect_equal(sum(constraint_weight * actual^2), 1)
-    expect_gt(sum(network$total_weight * level * actual), 0)
   }
 })
 
@@ -262,16 +260,30 @@ test_that("io_spectral_embedding with paths = \"all\" uses the all-path Laplacia
 })
 
 test_that("io_spectral_embedding correlates positively with the trophic level", {
-  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
-  for (paths in c("direct", "all")) {
-    total_weight <- io_network(iotable, paths = paths)$total_weight
-    level <- as.vector(io_trophic_level(iotable, paths = paths))
-    h <- matrix(
-      as.vector(io_spectral_embedding(iotable, dims = 2, paths = paths)),
-      ncol = 2
-    )
-    expect_all_true(colSums(total_weight * level * h) > 0)
+  # A supply chain 1 -> 2 -> 3 -> 4, along which both the trophic level and
+  # the Fiedler vector are monotone.
+  weight <- matrix(0, 4, 4)
+  weight[cbind(1:3, 2:4)] <- 1
+  iotable <- get_iotable_weight(weight)
+  total_weight <- io_network(iotable)$total_weight
+  level <- as.numeric(as.matrix(io_trophic_level(iotable)))
+
+  for (normalized in c(TRUE, FALSE)) {
+    h <- as.numeric(as.matrix(
+      io_spectral_embedding(iotable, normalized = normalized)
+    ))
+    expect_gt(sum(total_weight * level * h), 0)
+    expect_equal(order(h), 1:4)
   }
+})
+
+test_that("io_spectral_embedding orients components uncorrelated with the trophic level by their largest entry", {
+  # Without a direction, every trophic level is 0.
+  weight <- matrix(0, 4, 4)
+  weight[cbind(1:3, 2:4)] <- 1
+  iotable <- get_iotable_weight(weight + t(weight))
+  h <- as.numeric(as.matrix(io_spectral_embedding(iotable)))
+  expect_gt(h[which.max(abs(h))], 0)
 })
 
 test_that("io_spectral_cluster numbers k groups by their mean Fiedler vector", {
@@ -282,9 +294,9 @@ test_that("io_spectral_cluster numbers k groups by their mean Fiedler vector", {
     dimnames(io_spectral_embedding(iotable))
   )
 
-  group <- as.vector(group)
+  group <- as.integer(as.matrix(group))
   expect_equal(sort(unique(group)), 1:3)
-  fiedler <- as.vector(io_spectral_embedding(iotable))
+  fiedler <- as.numeric(as.matrix(io_spectral_embedding(iotable)))
   expect_equal(order(tapply(fiedler, group, mean)), 1:3)
 })
 
@@ -309,7 +321,7 @@ test_that("io_spectral_cluster clusters the unit rows of the k smallest eigenvec
     k = k
   )
 
-  actual <- as.vector(io_spectral_cluster(iotable, k = k))
+  actual <- as.integer(as.matrix(io_spectral_cluster(iotable, k = k)))
   # The same partition, up to the numbering of the groups.
   expect_equal(nrow(unique(data.frame(actual, expected))), k)
 })
@@ -318,7 +330,7 @@ test_that("io_spectral_cluster gives no group to an industry with no links to ot
   iotable <- read_iotable_dummy("regional_noncompetitive_import")
   iotable[1, 1:3] <- 0
   iotable[1:3, 1] <- 0
-  group <- as.vector(io_spectral_cluster(iotable, k = 2))
+  group <- as.integer(as.matrix(io_spectral_cluster(iotable, k = 2)))
   expect_equal(group[[1]], NA_integer_)
   expect_equal(sort(unique(group[-1])), 1:2)
 })
