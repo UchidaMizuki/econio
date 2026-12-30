@@ -69,7 +69,8 @@ a connected network. A disconnected network (treating each transaction as an
 undirected link) has one zero eigenvalue per part, which are skipped, so
 each eigenvector is generally non-zero on only one part. An industry without
 transactions with any other industry (e.g. with zero output in a regional
-table) forms a part of its own, with 0 in every eigenvector.
+table) forms a part of its own and has no position: it gets \code{NA} in every
+component.
 
 Like \code{\link[=io_trophic_level]{io_trophic_level()}}, the table is first converted to a noncompetitive
 import type table with \code{\link[=io_table_to_noncompetitive_import]{io_table_to_noncompetitive_import()}} so that the
@@ -82,8 +83,12 @@ production. It is complementary to the directed \code{\link[=io_trophic_level]{i
 the two gives a map of the production network with a clustering coordinate
 (this function) and a flow level (\code{\link[=io_trophic_level]{io_trophic_level()}}).
 
-The sign of each eigenvector is arbitrary, so it is fixed deterministically
-by orienting each component to make its largest-magnitude entry positive.
+The sign of each eigenvector is arbitrary. It is fixed so that each
+component correlates positively with \code{\link[=io_trophic_level]{io_trophic_level()}} on the same
+network, weighting each industry by \code{u}: industries further downstream get
+larger values. Tables of different regions are thus oriented alike without
+a reference. A component uncorrelated with the trophic level is instead
+oriented to make its largest-magnitude entry positive.
 }
 \examples{
 \dontrun{
@@ -101,5 +106,5 @@ Shi, J. and Malik, J. (2000). Normalized cuts and image segmentation. \emph{IEEE
 Transactions on Pattern Analysis and Machine Intelligence}, 22(8), 888-905.
 }
 \seealso{
-\code{\link[=io_trophic_level]{io_trophic_level()}}
+\code{\link[=io_spectral_cluster]{io_spectral_cluster()}} to group industries, \code{\link[=io_trophic_level]{io_trophic_level()}}
 }

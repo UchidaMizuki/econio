@@ -53,7 +53,7 @@ test_that("io_spectral_embedding solves the normalized generalized eigenproblem"
   }
 })
 
-test_that("io_spectral_embedding gives 0 to an industry with no links to others", {
+test_that("io_spectral_embedding gives NA to an industry with no links to others", {
   iotable <- read_iotable_dummy("regional_noncompetitive_import")
   iotable_isolated <- iotable
   iotable_isolated[1, 1:3] <- 0
@@ -67,7 +67,8 @@ test_that("io_spectral_embedding gives 0 to an industry with no links to others"
     h <- as.vector(as.matrix(
       io_spectral_embedding(iotable_isolated, normalized = normalized)
     ))
-    expect_equal(h[[1]], 0)
+    expect_equal(h[[1]], NA_real_)
+    expect_all_true(is.finite(h[-1]))
     expect_equal(
       as.vector(as.matrix(
         io_spectral_embedding(iotable_self_loop, normalized = normalized)
@@ -153,9 +154,12 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
         method = "BFGS",
         control = list(reltol = 1e-16, maxit = 1000)
       )
+      level <- suppressMessages(as.numeric(as.matrix(
+        io_trophic_level(iotable, paths = paths)
+      )))
       expected <- project(optimum$par)
       expected <- expected / sqrt(sum(constraint_weight * expected^2))
-      expected <- expected * sign(expected[which.max(abs(expected))])
+      expected <- expected * sign(sum(total_weight * level * expected))
 
       actual <- suppressMessages(as.numeric(as.matrix(io_spectral_embedding(
         iotable,
@@ -173,7 +177,7 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       )
       expect_equal(project(actual), actual)
       expect_equal(sum(constraint_weight * actual^2), 1)
-      expect_gt(actual[which.max(abs(actual))], 0)
+      expect_gt(sum(total_weight * level * actual), 0)
     }
   }
 })
@@ -206,9 +210,11 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       method = "BFGS",
       control = list(reltol = 1e-16, maxit = 2000)
     )
+    level <- as.numeric(as.matrix(io_trophic_level(disconnected$iotable)))
     expected <- project(optimum$par)
     expected <- expected / sqrt(sum(constraint_weight * expected^2))
-    expected <- expected * sign(expected[which.max(abs(expected))])
+    expected <- expected *
+      sign(sum(network$total_weight * level * expected))
 
     actual <- as.numeric(as.matrix(io_spectral_embedding(
       disconnected$iotable,
@@ -222,7 +228,7 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
     )
     expect_equal(project(actual), actual)
     expect_equal(sum(constraint_weight * actual^2), 1)
-    expect_gt(actual[which.max(abs(actual))], 0)
+    expect_gt(sum(network$total_weight * level * actual), 0)
   }
 })
 
@@ -253,4 +259,72 @@ test_that("io_spectral_embedding with paths = \"all\" uses the all-path Laplacia
     eigen(network$laplacian / total_weight, only.values = TRUE)$values
   ))
   expect_equal(eigenvalue, eigenvalues[[2]])
+})
+
+test_that("io_spectral_embedding correlates positively with the trophic level", {
+  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
+  for (paths in c("direct", "all")) {
+    total_weight <- io_network(iotable, paths = paths)$total_weight
+    level <- as.vector(io_trophic_level(iotable, paths = paths))
+    h <- matrix(
+      as.vector(io_spectral_embedding(iotable, dims = 2, paths = paths)),
+      ncol = 2
+    )
+    expect_all_true(colSums(total_weight * level * h) > 0)
+  }
+})
+
+test_that("io_spectral_cluster numbers k groups by their mean Fiedler vector", {
+  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
+  group <- io_spectral_cluster(iotable, k = 3)
+  expect_equal(
+    dimnames(group),
+    dimnames(io_spectral_embedding(iotable))
+  )
+
+  group <- as.vector(group)
+  expect_equal(sort(unique(group)), 1:3)
+  fiedler <- as.vector(io_spectral_embedding(iotable))
+  expect_equal(order(tapply(fiedler, group, mean)), 1:3)
+})
+
+test_that("io_spectral_cluster clusters the unit rows of the k smallest eigenvectors", {
+  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
+  k <- 3
+  network <- io_network(iotable)
+  total_weight <- network$total_weight
+
+  # The eigenvectors of the symmetric normalized Laplacian, the trivial one
+  # `sqrt(u / U)` included (Ng, Jordan and Weiss, 2002).
+  scale <- 1 / sqrt(total_weight)
+  decomposition <- eigen(
+    network$laplacian * (scale %o% scale),
+    symmetric = TRUE
+  )
+  n <- nrow(network$laplacian)
+  embedding <- decomposition$vectors[, seq.int(n, n - k + 1)]
+  embedding <- embedding / sqrt(rowSums(embedding^2))
+  expected <- stats::cutree(
+    stats::hclust(stats::dist(embedding), method = "ward.D2"),
+    k = k
+  )
+
+  actual <- as.vector(io_spectral_cluster(iotable, k = k))
+  # The same partition, up to the numbering of the groups.
+  expect_equal(nrow(unique(data.frame(actual, expected))), k)
+})
+
+test_that("io_spectral_cluster gives no group to an industry with no links to others", {
+  iotable <- read_iotable_dummy("regional_noncompetitive_import")
+  iotable[1, 1:3] <- 0
+  iotable[1:3, 1] <- 0
+  group <- as.vector(io_spectral_cluster(iotable, k = 2))
+  expect_equal(group[[1]], NA_integer_)
+  expect_equal(sort(unique(group[-1])), 1:2)
+})
+
+test_that("io_spectral_cluster validates k", {
+  iotable <- read_iotable_dummy("regional_noncompetitive_import")
+  expect_error(io_spectral_cluster(iotable, k = 1), class = "rlang_error")
+  expect_error(io_spectral_cluster(iotable, k = 100), class = "rlang_error")
 })
