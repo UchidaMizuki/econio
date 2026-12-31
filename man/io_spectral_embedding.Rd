@@ -9,7 +9,8 @@ io_spectral_embedding(
   dims = 1,
   normalized = TRUE,
   paths = c("direct", "all"),
-  path_ends = c("none", "input", "output", "both")
+  path_ends = c("none", "input", "output", "both"),
+  reference = NULL
 )
 }
 \arguments{
@@ -32,6 +33,12 @@ see the "Direct and indirect paths" section of \code{\link[=io_trophic_level]{io
 \code{"input"}, \code{"output"} and \code{"both"} (experimental) restrict the network to
 the paths that start from value added and imports, end at final demand and
 exports, or both; see the "Path ends" section of \code{\link[=io_trophic_level]{io_trophic_level()}}.}
+
+\item{reference}{\code{NULL} (the default) or a \code{dibble} with one value per
+industry, e.g. from \code{io_spectral_embedding()} on another table whose
+industries have the same names. The first component is oriented to
+correlate positively with it (Spearman) over the industries that both have
+a value for.}
 }
 \value{
 A \code{dibble}. With \code{dims = 1}, one value per industry. With
@@ -69,7 +76,8 @@ a connected network. A disconnected network (treating each transaction as an
 undirected link) has one zero eigenvalue per part, which are skipped, so
 each eigenvector is generally non-zero on only one part. An industry without
 transactions with any other industry (e.g. with zero output in a regional
-table) forms a part of its own, with 0 in every eigenvector.
+table) forms a part of its own and has no position: it gets \code{NA} in every
+component.
 
 Like \code{\link[=io_trophic_level]{io_trophic_level()}}, the table is first converted to a noncompetitive
 import type table with \code{\link[=io_table_to_noncompetitive_import]{io_table_to_noncompetitive_import()}} so that the
@@ -84,12 +92,24 @@ the two gives a map of the production network with a clustering coordinate
 
 The sign of each eigenvector is arbitrary, so it is fixed deterministically
 by orienting each component to make its largest-magnitude entry positive.
+This doesn't orient the tables of different regions alike. To compare
+tables, pass the embedding of one of them (e.g. the national table) as
+\code{reference}: the first component is then flipped if its Spearman
+correlation with \code{reference}, over the industries that both have a value
+for, is negative. To flip the components by hand, negate the result, e.g.
+\code{-io_spectral_embedding(data)}.
 }
 \examples{
 \dontrun{
 io_spectral_embedding(iotable)
 io_spectral_embedding(iotable, dims = 2)
 io_spectral_embedding(iotable, normalized = FALSE)
+
+# Orient a regional table like the national one.
+io_spectral_embedding(
+  iotable_region,
+  reference = io_spectral_embedding(iotable_nation)
+)
 }
 
 }
@@ -101,5 +121,5 @@ Shi, J. and Malik, J. (2000). Normalized cuts and image segmentation. \emph{IEEE
 Transactions on Pattern Analysis and Machine Intelligence}, 22(8), 888-905.
 }
 \seealso{
-\code{\link[=io_trophic_level]{io_trophic_level()}}
+\code{\link[=io_spectral_cluster]{io_spectral_cluster()}} to group industries, \code{\link[=io_trophic_level]{io_trophic_level()}}
 }
