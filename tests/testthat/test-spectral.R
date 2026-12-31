@@ -295,6 +295,12 @@ test_that("io_spectral_embedding validates `reference`", {
     io_spectral_embedding(iotable, reference = 1),
     class = "rlang_error"
   )
+  # A reference without values for the industries of `iotable`.
+  missing <- io_spectral_embedding(iotable) * NA
+  expect_error(
+    io_spectral_embedding(iotable, reference = missing),
+    class = "rlang_error"
+  )
 })
 
 test_that("io_spectral_cluster numbers k groups by their mean Fiedler vector", {
