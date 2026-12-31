@@ -8,7 +8,8 @@ io_spectral_cluster(
   data,
   k,
   paths = c("direct", "all"),
-  path_ends = c("none", "input", "output", "both")
+  path_ends = c("none", "input", "output", "both"),
+  reference = NULL
 )
 }
 \arguments{
@@ -25,6 +26,12 @@ see the "Direct and indirect paths" section of \code{\link[=io_trophic_level]{io
 \code{"input"}, \code{"output"} and \code{"both"} (experimental) restrict the network to
 the paths that start from value added and imports, end at final demand and
 exports, or both; see the "Path ends" section of \code{\link[=io_trophic_level]{io_trophic_level()}}.}
+
+\item{reference}{\code{NULL} (the default) or a \code{dibble} with one value per
+industry, e.g. from \code{io_spectral_embedding()} on another table whose
+industries have the same names. The first component is oriented to
+correlate positively with it (Spearman) over the industries that both have
+a value for.}
 }
 \value{
 A \code{dibble} with one group (an integer from 1 to \code{k}, or \code{NA}) per
@@ -55,9 +62,10 @@ differences in the lengths of the rows, which depend on the total weight of
 each industry, so that industries are grouped by their direction alone.
 
 The groups are numbered from 1 to \code{k} in increasing order of their mean
-Fiedler vector, i.e. of \code{\link[=io_spectral_embedding]{io_spectral_embedding()}} with \code{dims = 1}, so that
-groups further downstream get larger numbers. An industry without
-transactions with any other industry gets no group (\code{NA}).
+Fiedler vector, i.e. of \code{\link[=io_spectral_embedding]{io_spectral_embedding()}} with \code{dims = 1} and the
+same \code{reference}. To reverse the numbering, use
+\code{k + 1 - io_spectral_cluster(data, k)}. An industry without transactions
+with any other industry gets no group (\code{NA}).
 }
 \examples{
 \dontrun{

@@ -16,7 +16,7 @@
 * `io_reclass()` now validates `from_col`, `to_col`, `weight_col`, `weight_tolerance`, and `check_axes`.
 * `io_regional_demand()` returns the intermediate and final demand within the same region that import coefficients are based on, optionally without its negative transactions (#69).
 * `io_spectral_cluster()` groups industries into `k` groups by normalized spectral clustering (Ng, Jordan and Weiss, 2002) with Ward's method instead of k-means, so that the result is deterministic, and numbers the groups by their mean Fiedler vector.
-* `io_spectral_embedding()` now orients each component to correlate positively with `io_trophic_level()`, so that tables of different regions are oriented alike, and gives `NA` instead of 0 to industries without transactions with any other industry.
+* `io_spectral_embedding()` and `io_spectral_cluster()` gain `reference`, a per-industry `dibble` (e.g. the embedding of the national table) that the first component is oriented to correlate positively with, so that tables of different regions can be compared. `io_spectral_embedding()` now gives `NA` instead of 0 to industries without transactions with any other industry.
 * `io_spectral_embedding()` is now marked as experimental.
 * `io_spectral_embedding()` returns the Laplacian spectral embedding (Fiedler vector) of the domestic production network, minimizing the graph Dirichlet energy; pair it with `io_trophic_level()` for a directed supply-chain map.
 * `io_spectral_embedding()`, `io_trophic_incoherence()` and `io_trophic_level()` now abort when negative domestic intermediate transactions are found before building the industry network, instead of silently zeroing them out.

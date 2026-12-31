@@ -161,8 +161,7 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       ))))
       expected <- project(optimum$par)
       expected <- expected / sqrt(sum(constraint_weight * expected^2))
-      # The sign is checked in another test.
-      expected <- expected * sign(sum(expected * actual))
+      expected <- expected * sign(expected[which.max(abs(expected))])
 
       expect_equal(sum(actual * (laplacian %*% actual)), optimum$value)
       # `optim()` stops once the quotient barely changes, so its solution is
@@ -175,6 +174,7 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
       )
       expect_equal(project(actual), actual)
       expect_equal(sum(constraint_weight * actual^2), 1)
+      expect_gt(actual[which.max(abs(actual))], 0)
     }
   }
 })
@@ -217,7 +217,7 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
     actual[is_isolated] <- 0
     expected <- project(optimum$par)
     expected <- expected / sqrt(sum(constraint_weight * expected^2))
-    expected <- expected * sign(sum(expected * actual))
+    expected <- expected * sign(expected[which.max(abs(expected))])
 
     expect_equal(sum(actual * (laplacian %*% actual)), optimum$value)
     expect_equal(actual, expected, tolerance = 1e-4)
@@ -227,6 +227,7 @@ test_that("io_spectral_embedding agrees with numerically minimizing the Dirichle
     )
     expect_equal(project(actual), actual)
     expect_equal(sum(constraint_weight * actual^2), 1)
+    expect_gt(actual[which.max(abs(actual))], 0)
   }
 })
 
@@ -259,31 +260,41 @@ test_that("io_spectral_embedding with paths = \"all\" uses the all-path Laplacia
   expect_equal(eigenvalue, eigenvalues[[2]])
 })
 
-test_that("io_spectral_embedding correlates positively with the trophic level", {
-  # A supply chain 1 -> 2 -> 3 -> 4, along which both the trophic level and
-  # the Fiedler vector are monotone.
-  weight <- matrix(0, 4, 4)
-  weight[cbind(1:3, 2:4)] <- 1
-  iotable <- get_iotable_weight(weight)
-  total_weight <- io_network(iotable)$total_weight
-  level <- as.numeric(as.matrix(io_trophic_level(iotable)))
+test_that("io_spectral_embedding orients the first component like `reference`", {
+  iotable <- read_iotable_dummy("multiregional_noncompetitive_import")
+  embedding <- io_spectral_embedding(iotable, dims = 2)
+  fiedler <- io_spectral_embedding(iotable)
+  h <- matrix(as.numeric(as.matrix(embedding)), ncol = 2)
 
-  for (normalized in c(TRUE, FALSE)) {
-    h <- as.numeric(as.matrix(
-      io_spectral_embedding(iotable, normalized = normalized)
-    ))
-    expect_gt(sum(total_weight * level * h), 0)
-    expect_equal(order(h), 1:4)
-  }
+  as_numeric <- \(x) as.numeric(as.matrix(x))
+  expect_equal(
+    as_numeric(io_spectral_embedding(iotable, reference = fiedler)),
+    h[, 1]
+  )
+  expect_equal(
+    as_numeric(io_spectral_embedding(iotable, reference = -fiedler)),
+    -h[, 1]
+  )
+  flipped <- io_spectral_embedding(iotable, dims = 2, reference = -fiedler)
+  expect_equal(
+    matrix(as.numeric(as.matrix(flipped)), ncol = 2),
+    cbind(-h[, 1], h[, 2])
+  )
 })
 
-test_that("io_spectral_embedding orients components uncorrelated with the trophic level by their largest entry", {
-  # Without a direction, every trophic level is 0.
-  weight <- matrix(0, 4, 4)
-  weight[cbind(1:3, 2:4)] <- 1
-  iotable <- get_iotable_weight(weight + t(weight))
-  h <- as.numeric(as.matrix(io_spectral_embedding(iotable)))
-  expect_gt(h[which.max(abs(h))], 0)
+test_that("io_spectral_embedding validates `reference`", {
+  iotable <- read_iotable_dummy("regional_noncompetitive_import")
+  other <- io_spectral_embedding(
+    read_iotable_dummy("multiregional_noncompetitive_import")
+  )
+  expect_error(
+    io_spectral_embedding(iotable, reference = other),
+    class = "rlang_error"
+  )
+  expect_error(
+    io_spectral_embedding(iotable, reference = 1),
+    class = "rlang_error"
+  )
 })
 
 test_that("io_spectral_cluster numbers k groups by their mean Fiedler vector", {
@@ -298,6 +309,13 @@ test_that("io_spectral_cluster numbers k groups by their mean Fiedler vector", {
   expect_equal(sort(unique(group)), 1:3)
   fiedler <- as.numeric(as.matrix(io_spectral_embedding(iotable)))
   expect_equal(order(tapply(fiedler, group, mean)), 1:3)
+
+  reversed <- io_spectral_cluster(
+    iotable,
+    k = 3,
+    reference = -io_spectral_embedding(iotable)
+  )
+  expect_equal(as.integer(as.matrix(reversed)), 4L - group)
 })
 
 test_that("io_spectral_cluster clusters the unit rows of the k smallest eigenvectors", {

@@ -9,7 +9,8 @@ io_spectral_embedding(
   dims = 1,
   normalized = TRUE,
   paths = c("direct", "all"),
-  path_ends = c("none", "input", "output", "both")
+  path_ends = c("none", "input", "output", "both"),
+  reference = NULL
 )
 }
 \arguments{
@@ -32,6 +33,12 @@ see the "Direct and indirect paths" section of \code{\link[=io_trophic_level]{io
 \code{"input"}, \code{"output"} and \code{"both"} (experimental) restrict the network to
 the paths that start from value added and imports, end at final demand and
 exports, or both; see the "Path ends" section of \code{\link[=io_trophic_level]{io_trophic_level()}}.}
+
+\item{reference}{\code{NULL} (the default) or a \code{dibble} with one value per
+industry, e.g. from \code{io_spectral_embedding()} on another table whose
+industries have the same names. The first component is oriented to
+correlate positively with it (Spearman) over the industries that both have
+a value for.}
 }
 \value{
 A \code{dibble}. With \code{dims = 1}, one value per industry. With
@@ -83,18 +90,26 @@ production. It is complementary to the directed \code{\link[=io_trophic_level]{i
 the two gives a map of the production network with a clustering coordinate
 (this function) and a flow level (\code{\link[=io_trophic_level]{io_trophic_level()}}).
 
-The sign of each eigenvector is arbitrary. It is fixed so that each
-component correlates positively with \code{\link[=io_trophic_level]{io_trophic_level()}} on the same
-network, weighting each industry by \code{u}: industries further downstream get
-larger values. Tables of different regions are thus oriented alike without
-a reference. A component uncorrelated with the trophic level is instead
-oriented to make its largest-magnitude entry positive.
+The sign of each eigenvector is arbitrary, so it is fixed deterministically
+by orienting each component to make its largest-magnitude entry positive.
+This doesn't orient the tables of different regions alike. To compare
+tables, pass the embedding of one of them (e.g. the national table) as
+\code{reference}: the first component is then flipped if its Spearman
+correlation with \code{reference}, over the industries that both have a value
+for, is negative. To flip the components by hand, negate the result, e.g.
+\code{-io_spectral_embedding(data)}.
 }
 \examples{
 \dontrun{
 io_spectral_embedding(iotable)
 io_spectral_embedding(iotable, dims = 2)
 io_spectral_embedding(iotable, normalized = FALSE)
+
+# Orient a regional table like the national one.
+io_spectral_embedding(
+  iotable_region,
+  reference = io_spectral_embedding(iotable_nation)
+)
 }
 
 }

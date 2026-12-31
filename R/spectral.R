@@ -44,12 +44,14 @@
 #' the two gives a map of the production network with a clustering coordinate
 #' (this function) and a flow level ([io_trophic_level()]).
 #'
-#' The sign of each eigenvector is arbitrary. It is fixed so that each
-#' component correlates positively with [io_trophic_level()] on the same
-#' network, weighting each industry by `u`: industries further downstream get
-#' larger values. Tables of different regions are thus oriented alike without
-#' a reference. A component uncorrelated with the trophic level is instead
-#' oriented to make its largest-magnitude entry positive.
+#' The sign of each eigenvector is arbitrary, so it is fixed deterministically
+#' by orienting each component to make its largest-magnitude entry positive.
+#' This doesn't orient the tables of different regions alike. To compare
+#' tables, pass the embedding of one of them (e.g. the national table) as
+#' `reference`: the first component is then flipped if its Spearman
+#' correlation with `reference`, over the industries that both have a value
+#' for, is negative. To flip the components by hand, negate the result, e.g.
+#' `-io_spectral_embedding(data)`.
 #'
 #' @param data An `econ_io_table` object.
 #' @param dims A scalar positive integer giving the number of embedding
@@ -66,6 +68,11 @@
 #' `"input"`, `"output"` and `"both"` (experimental) restrict the network to
 #' the paths that start from value added and imports, end at final demand and
 #' exports, or both; see the "Path ends" section of [io_trophic_level()].
+#' @param reference `NULL` (the default) or a `dibble` with one value per
+#' industry, e.g. from `io_spectral_embedding()` on another table whose
+#' industries have the same names. The first component is oriented to
+#' correlate positively with it (Spearman) over the industries that both have
+#' a value for.
 #'
 #' @return A `dibble`. With `dims = 1`, one value per industry. With
 #' `dims > 1`, an `industry` by `component` array.
@@ -84,6 +91,12 @@
 #' io_spectral_embedding(iotable)
 #' io_spectral_embedding(iotable, dims = 2)
 #' io_spectral_embedding(iotable, normalized = FALSE)
+#'
+#' # Orient a regional table like the national one.
+#' io_spectral_embedding(
+#'   iotable_region,
+#'   reference = io_spectral_embedding(iotable_nation)
+#' )
 #' }
 #'
 #' @export
@@ -92,7 +105,8 @@ io_spectral_embedding <- function(
   dims = 1,
   normalized = TRUE,
   paths = c("direct", "all"),
-  path_ends = c("none", "input", "output", "both")
+  path_ends = c("none", "input", "output", "both"),
+  reference = NULL
 ) {
   rlang::check_bool(normalized)
 
@@ -107,6 +121,10 @@ io_spectral_embedding <- function(
   rlang::check_number_whole(dims, min = 1, max = as.double(n_nonzero))
 
   eigenvectors <- io_spectral_vectors(network, decomposition, dims)
+  if (!is.null(reference)) {
+    eigenvectors[, 1] <- eigenvectors[, 1] *
+      io_reference_sign(eigenvectors[, 1], network, reference)
+  }
   eigenvectors[!io_is_linked(network), ] <- NA
 
   if (dims == 1) {
@@ -150,9 +168,10 @@ io_spectral_embedding <- function(
 #' each industry, so that industries are grouped by their direction alone.
 #'
 #' The groups are numbered from 1 to `k` in increasing order of their mean
-#' Fiedler vector, i.e. of [io_spectral_embedding()] with `dims = 1`, so that
-#' groups further downstream get larger numbers. An industry without
-#' transactions with any other industry gets no group (`NA`).
+#' Fiedler vector, i.e. of [io_spectral_embedding()] with `dims = 1` and the
+#' same `reference`. To reverse the numbering, use
+#' `k + 1 - io_spectral_cluster(data, k)`. An industry without transactions
+#' with any other industry gets no group (`NA`).
 #'
 #' @inheritParams io_spectral_embedding
 #' @param k A scalar whole number of at least 2 giving the number of groups.
@@ -184,7 +203,8 @@ io_spectral_cluster <- function(
   data,
   k,
   paths = c("direct", "all"),
-  path_ends = c("none", "input", "output", "both")
+  path_ends = c("none", "input", "output", "both"),
+  reference = NULL
 ) {
   network <- io_network(data, paths, path_ends)
   decomposition <- io_laplacian_eigen(network)
@@ -202,6 +222,10 @@ io_spectral_cluster <- function(
   # row, which scaling the rows to unit length removes. The trivial `v` is
   # `sqrt(u / U)`, i.e. a constant `h`.
   eigenvectors <- io_spectral_vectors(network, decomposition, k - 1)
+  if (!is.null(reference)) {
+    eigenvectors[, 1] <- eigenvectors[, 1] *
+      io_reference_sign(eigenvectors[, 1], network, reference)
+  }
   total_weight <- sum(network$total_weight[is_linked])
   embedding <- cbind(1 / sqrt(total_weight), eigenvectors)
   embedding <- embedding[is_linked, , drop = FALSE]
@@ -228,10 +252,7 @@ io_is_linked <- function(network) {
 
 # The `dims` eigenvectors of the smallest non-zero eigenvalues, the Fiedler
 # vector first, back-transformed to `h`. The sign of an eigenvector is
-# arbitrary; orient each to correlate positively with the trophic level,
-# weighting each industry by its total weight `u` (the trophic level has a
-# weighted mean of 0 in each part of the network). A component uncorrelated
-# with it is oriented to make its largest-magnitude entry positive.
+# arbitrary; orient each to make its largest-magnitude entry positive.
 io_spectral_vectors <- function(network, decomposition, dims) {
   n_nonzero <- sum(!decomposition$zero)
   # Eigenvalues are returned in decreasing order.
@@ -239,19 +260,48 @@ io_spectral_vectors <- function(network, decomposition, dims) {
   eigenvectors <- decomposition$vectors[, columns, drop = FALSE] *
     decomposition$scale
 
-  total_weight <- network$total_weight
-  level <- io_trophic(network)$level
-  correlation <- as.vector(crossprod(total_weight * level, eigenvectors)) /
-    sqrt(
-      sum(total_weight * level^2) * colSums(total_weight * eigenvectors^2)
-    )
-  largest <- apply(
+  signs <- apply(
     eigenvectors,
     2,
-    function(column) column[which.max(abs(column))]
+    function(column) sign(column[which.max(abs(column))])
   )
-  is_correlated <- is.finite(correlation) &
-    abs(correlation) > .Machine$double.eps^0.5
-  signs <- sign(dplyr::if_else(is_correlated, correlation, largest))
   sweep(eigenvectors, 2, signs, `*`)
+}
+
+# -1 if `x`, a value per industry of `network`, correlates negatively with
+# `reference` (Spearman) over the linked industries that `reference` has a
+# value for, and 1 otherwise.
+io_reference_sign <- function(
+  x,
+  network,
+  reference,
+  call = rlang::caller_env()
+) {
+  reference_names <- dimnames(reference)
+  if (
+    length(reference_names) != 1L ||
+      !identical(names(reference_names[[1L]]), names(network$dim_name))
+  ) {
+    cli::cli_abort(
+      "{.arg reference} must be a dibble with one value per industry.",
+      call = call
+    )
+  }
+
+  index <- vctrs::vec_match(network$dim_name, reference_names[[1L]])
+  reference <- as.vector(reference)[index]
+  is_shared <- io_is_linked(network) & !is.na(reference)
+  if (sum(is_shared) < 2L) {
+    cli::cli_abort(
+      "{.arg reference} must have a value for at least 2 industries with links.",
+      call = call
+    )
+  }
+
+  correlation <- stats::cor(
+    x[is_shared],
+    reference[is_shared],
+    method = "spearman"
+  )
+  if (isTRUE(correlation < 0)) -1 else 1
 }
